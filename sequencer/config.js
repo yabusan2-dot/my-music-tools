@@ -1,5 +1,6 @@
 let isPlaying = false;
-let timerId = null;
+//let timerId = null;
+let timerId = 0;
 let stepIndex = 0;
 let currentMeter = 4;
 let currentPhrase = 1;
