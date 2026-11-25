@@ -1,5 +1,8 @@
+import { tPresets, mPresets, state, scaleTable1, scaleTable2, type PresetName } from './config';
+import { rebuildSequencerUI, drawWaveIcon } from './ui';
+
 // 2. 波形タイプ（'sine', 'square' など）を取得する専用関数
-const getOscType = (id: string): OscillatorType => {
+export const getOscType = (id: string): OscillatorType => {
   const el = document.getElementById(id) as HTMLSelectElement | null;
   return (el ? el.value : 'sine') as OscillatorType;
 };
@@ -32,19 +35,19 @@ const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement |
 };
 
 function readAllDataFromUI() {
-    const npm = (currentMeter === 4) ? 8 : 6;
-    const total = npm * currentPhrase; 
-    melody1 = new Array(total).fill(0);
-    melody2 = new Array(total).fill(0);
+    const npm = (state.currentMeter === 4) ? 8 : 6;
+    const total = npm * state.currentPhrase; 
+    state.melody1 = new Array(total).fill(0);
+    state.melody2 = new Array(total).fill(0);
     for (let i = 0; i < total; i++) { 
         const e1 = document.getElementById(`t1-s-${i}`) as HTMLInputElement | HTMLSelectElement | null;
         const e2 = document.getElementById(`t2-s-${i}`) as HTMLInputElement | HTMLSelectElement | null;
-        if (e1 && e1.value !== "") melody1[i] = parseFloat(e1.value);
-        if (e2 && e2.value !== "") melody2[i] = parseFloat(e2.value);
+        if (e1 && e1.value !== "") state.melody1[i] = parseFloat(e1.value);
+        if (e2 && e2.value !== "") state.melody2[i] = parseFloat(e2.value);
     } 
 }
 
-function up() { 
+export function up() { 
     ['vol','tempo','echo','atk1','dec1','harm1','atk2','dec2','harm2'].forEach(k => { 
         const el = document.getElementById('v-' + k);
         const input = document.getElementById(k) as HTMLInputElement | null;
@@ -55,14 +58,14 @@ function up() {
 }
 
 
-function toggleAcc(t : number, i : number, v : number) { 
-    const arr = (t === 1) ? acc1 : acc2; 
+export function toggleAcc(t : number, i : number, v : number) { 
+    const arr = (t === 1) ? state.acc1 : state.acc2; 
     arr[i] = (arr[i] === v) ? 0 : v; 
     refreshAccUI(); 
     up(); 
-    if(!isPlaying) {
+    if(!state.isPlaying) {
         const ctx = actx;
-        let f = (t === 1) ? melody1[i] : melody2[i];
+        let f = (t === 1) ? state.melody1[i] : state.melody2[i];
         if (f > 0) {
             if (arr[i] === 1) f *= 1.059463; else if (arr[i] === -1) f /= 1.059463;
             playNote(ctx, f, getV('type'+t) as OscillatorType, getV('echo') as number, getV('vol') as number, ctx.currentTime, 0.2, t);
@@ -71,9 +74,9 @@ function toggleAcc(t : number, i : number, v : number) {
 }
 
 function refreshAccUI() {
-    const total = ((currentMeter === 4) ? 8 : 6) * currentPhrase;
+    const total = ((state.currentMeter === 4) ? 8 : 6) * state.currentPhrase;
     for (let t = 1; t <= 2; t++) {
-        const arr = (t === 1) ? acc1 : acc2;
+        const arr = (t === 1) ? state.acc1 : state.acc2;
         for (let i = 0; i < total; i++) {
             const f = document.getElementById(`t${t}-flat-${i}`);
             const s = document.getElementById(`t${t}-sharp-${i}`);
@@ -118,7 +121,7 @@ function playNote(ctx : BaseAudioContext , f : number, type : OscillatorType, ec
     osc.type = type; osc.frequency.setValueAtTime(f, time); 
     osc.connect(baseGain); baseGain.connect(mG); baseGain.connect(out); 
     osc.start(time); osc.stop(time + dur);
-    activeOscillators.push(osc); 
+    state.activeOscillators.push(osc); 
 
     osc.onended = () => {
         try {
@@ -136,7 +139,7 @@ function playNote(ctx : BaseAudioContext , f : number, type : OscillatorType, ec
         harmOsc.type = 'sine'; harmOsc.frequency.setValueAtTime(f * 2, time);
         harmOsc.connect(harmGain); harmGain.connect(mG); harmGain.connect(out);
         harmOsc.start(time); harmOsc.stop(time + dur);
-        activeOscillators.push(harmOsc);
+        state.activeOscillators.push(harmOsc);
         
         harmOsc.onended = () => {
             try {
@@ -149,27 +152,27 @@ function playNote(ctx : BaseAudioContext , f : number, type : OscillatorType, ec
 }
 
 function playTracks(ctx : AudioContext, vol : number, currentStepDuration : number) {
-    const totalLoopLength = ((currentMeter === 4) ? 8 : 6) * currentPhrase;
+    const totalLoopLength = ((state.currentMeter === 4) ? 8 : 6) * state.currentPhrase;
     const now = ctx.currentTime;
     const run = (mel : number[], acc : number[], ty : OscillatorType, tNum :number) => {
-        let f = mel[stepIndex];
+        let f = mel[state.stepIndex];
         if (f <= 0 || isNaN(f)) return; 
         let tied = 0; 
-        for (let j = stepIndex + 1; j < totalLoopLength; j++) { 
+        for (let j = state.stepIndex + 1; j < totalLoopLength; j++) { 
             if (mel[j] === -1) tied++; else break; 
         }
         const dur = currentStepDuration * (1 + tied) * 0.9;
-        if (acc[stepIndex] === 1) f *= 1.059463; 
-        else if (acc[stepIndex] === -1) f /= 1.059463;
+        if (acc[state.stepIndex] === 1) f *= 1.059463; 
+        else if (acc[state.stepIndex] === -1) f /= 1.059463;
         playNote(ctx, f, ty, getV('echo') as number, vol, now, dur, tNum);
     };
-    run(melody1, acc1, getV('type1') as OscillatorType, 1); 
-    run(melody2, acc2, getV('type2') as OscillatorType, 2);
+    run(state.melody1, state.acc1, getV('type1') as OscillatorType, 1); 
+    run(state.melody2, state.acc2, getV('type2') as OscillatorType, 2);
 }
 
 function changeTempo() { 
-    clearInterval(timerId); 
-    if (!isPlaying) return; 
+    clearInterval(state.timerId); 
+    if (!state.isPlaying) return; 
     ['vol','tempo','echo','atk1','dec1','harm1','atk2','dec2','harm2'].forEach(k => { 
         const el = document.getElementById('v-'+k);
         const input = document.getElementById(k) as HTMLInputElement | null;
@@ -177,30 +180,30 @@ function changeTempo() {
     });
     readAllDataFromUI();
     const step = 60 / (getV('tempo') as number) / 2; 
-    const totalLoopLength = ((currentMeter === 4) ? 8 : 6) * currentPhrase;
-    timerId = setInterval(() => { 
+    const totalLoopLength = ((state.currentMeter === 4) ? 8 : 6) * state.currentPhrase;
+    state.timerId = setInterval(() => { 
         document.querySelectorAll('.note-box').forEach(b => b.classList.remove('active')); 
-        if (melody1.length === 0) return;
-        stepIndex = stepIndex % totalLoopLength;
-        const b1 = document.getElementById('t1-box-'+stepIndex);
-        const b2 = document.getElementById('t2-box-'+stepIndex); 
+        if (state.melody1.length === 0) return;
+        state.stepIndex = state.stepIndex % totalLoopLength;
+        const b1 = document.getElementById('t1-box-'+state.stepIndex);
+        const b2 = document.getElementById('t2-box-'+state.stepIndex); 
         if(b1) b1.classList.add('active'); 
         if(b2) b2.classList.add('active'); 
         playTracks(actx, getV('vol') as number, step); 
-        stepIndex = (stepIndex + 1) % totalLoopLength; 
+        state.stepIndex = (state.stepIndex + 1) % totalLoopLength; 
     }, step * 1000); 
 }
 
 function togglePlay() { 
     const input = document.getElementById('pBtn') as HTMLButtonElement | null;
-    if (isPlaying) { 
-        clearInterval(timerId); isPlaying = false;        
+    if (state.isPlaying) { 
+        clearInterval(state.timerId); state.isPlaying = false;        
         if (input) input.textContent = '▶ BGMを再生する'; 
         document.querySelectorAll('.note-box').forEach(b => b.classList.remove('active')); 
-        activeOscillators.forEach(osc => { try { osc.stop(); osc.disconnect(); } catch(e){} }); 
-        activeOscillators = [];
+        state.activeOscillators.forEach(osc => { try { osc.stop(); osc.disconnect(); } catch(e){} }); 
+        state.activeOscillators = [];
     } else { 
-        if (actx.state==='suspended') actx.resume(); isPlaying = true; stepIndex = 0;
+        if (actx.state==='suspended') actx.resume(); state.isPlaying = true; state.stepIndex = 0;
         if (input) input.textContent = '⏹ 停止する'; changeTempo();
     } 
 }
@@ -209,8 +212,8 @@ function saveData() {
     readAllDataFromUI();
     const slot = getNum('saveSlot');
     const compositionData = {
-        meter: currentMeter, phrase: currentPhrase, preset: currentPreset,
-        m1: melody1, m2: melody2, a1: acc1, a2: acc2,
+        meter: state.currentMeter, phrase: state.currentPhrase, preset: state.currentPreset,
+        m1: state.melody1, m2: state.melody2, a1: state.acc1, a2: state.acc2,
         t1: getStr('type1'), t2: getStr('type2'),
         vol: getNum('vol'), tempo: getNum('tempo'), echo: getNum('echo'),
         atk1: getNum('atk1'), dec1: getNum('dec1'), harm1: getNum('harm1'),
@@ -225,39 +228,38 @@ function loadData() {
     const raw = localStorage.getItem('js_bgm_slot_' + slot);
     if (!raw) { alert('スロット ' + slot + ' にデータがありません。'); return; }
     const d = JSON.parse(raw);
-    currentMeter = d.meter; currentPhrase = d.phrase; currentPreset = d.preset;
-    melody1 = d.m1; melody2 = d.m2;
-    acc1 = d.a1 ? d.a1 : new Array(32).fill(0); acc2 = d.a2 ? d.a2 : new Array(32).fill(0);
+    state.currentMeter = d.meter; state.currentPhrase = d.phrase; state.currentPreset = d.preset;
+    state.melody1 = d.m1; state.melody2 = d.m2;
+    state.acc1 = d.a1 ? d.a1 : new Array(32).fill(0); state.acc2 = d.a2 ? d.a2 : new Array(32).fill(0);
     setVal('type1' , d.t1); setVal('type2', d.t2);
     setVal('vol', d.vol); setVal('tempo' , d.tempo); setVal('echo' , d.echo);
     if(d.atk1) {
         setVal('atk1' , d.atk1); setVal('dec1' , d.dec1); setVal('harm1' , d.harm1);
         setVal('atk2' , d.atk2); setVal('dec2' , d.dec2); setVal('harm2' , d.harm2);
     }
-    document.getElementById('m-4')?.classList.toggle('active', currentMeter === 4);
-    document.getElementById('m-3')?.classList.toggle('active', currentMeter === 3);
-    for(let i=1; i<=4; i++) { document.getElementById('p-'+i)?.classList.toggle('active', i === currentPhrase); }
+    document.getElementById('m-4')?.classList.toggle('active', state.currentMeter === 4);
+    document.getElementById('m-3')?.classList.toggle('active', state.currentMeter === 3);
+    for(let i=1; i<=4; i++) { document.getElementById('p-'+i)?.classList.toggle('active', i === state.currentPhrase); }
     rebuildSequencerUI(); 
-    const npm = (currentMeter === 4) ? 8 : 6, total = npm * currentPhrase;
+    const npm = (state.currentMeter === 4) ? 8 : 6, total = npm * state.currentPhrase;
     for (let t = 1; t <= 2; t++) {
-        const tr = (t === 1) ? melody1 : melody2;
+        const tr = (t === 1) ? state.melody1 : state.melody2;
         for (let i = 0; i < total; i++) {
             const sel = document.getElementById(`t${t}-s-${i}`) as HTMLSelectElement | null;
             if (sel && i < tr.length) {
                 sel.value = String(tr[i]);
-            //const sel = document.getElementById(`t${t}-s-${i}`); if (sel && i < tr.length) sel.value = tr[i];
             }
         }
     refreshAccUI(); drawWaveIcon(1); drawWaveIcon(2);
-    if(isPlaying){ changeTempo(); } else { up(); }
+    if(state.isPlaying){ changeTempo(); } else { up(); }
     alert('📤 スロット ' + slot + ' のシンセ＆楽譜を完全ロードしました！');
     }
 }
 
 function genC() {
-    const npm = (currentMeter === 4) ? 8 : 6, total = npm * currentPhrase;
-    const activeMel1 = melody1.slice(0, total); const activeMel2 = melody2.slice(0, total);
-    const sA1 = acc1.slice(0, total); const sA2 = acc2.slice(0, total);
+    const npm = (state.currentMeter === 4) ? 8 : 6, total = npm * state.currentPhrase;
+    const activeMel1 = state.melody1.slice(0, total); const activeMel2 = state.melody2.slice(0, total);
+    const sA1 = state.acc1.slice(0, total); const sA2 = state.acc2.slice(0, total);
     const vl = getNum('vol'), tm = getNum('tempo'), ec = getNum('echo'), ty1 = getV('type1'), ty2 = getV('type2');
     const atk1 = getNum('atk1'), dec1 = getNum('dec1'), harm1 = getNum('harm1')/100, atk2 = getNum('atk2'), dec2 = getNum('dec2'), harm2 = getNum('harm2')/100;
     let ecC = ec > 0 ? `const d=ctx.createDelay(), f=ctx.createGain(); d.delayTime.setValueAtTime(0.15,now); f.gain.setValueAtTime(${ec},now); d.connect(f); f.connect(d); mG.connect(d?d:mG);` : '';
@@ -268,7 +270,7 @@ function genC() {
 }
 
 function dlWav() {
-    const npm = (currentMeter === 4) ? 8 : 6, total = npm * currentPhrase;
+    const npm = (state.currentMeter === 4) ? 8 : 6, total = npm * state.currentPhrase;
     const tm = getNum('tempo'), ec = getNum('echo'), rate = 44100, step = 60 / tm / 2, fullD = step * total + (ec > 0 ? ec * 2.5 : 0.5), octx = new OfflineAudioContext(1, rate * fullD, rate);
     const run = (mel : number[], acc : number[], ty : OscillatorType, tNum : number) => {
         for (let i = 0; i < total; i++) {
@@ -279,7 +281,7 @@ function dlWav() {
             playNote(octx, f, ty, getNum('echo'), getNum('vol'), t, dur, tNum);
         }
     };
-    run(melody1, acc1, getOscType('type1'), 1); run(melody2, acc2, getOscType('type2'), 2);
+    run(state.melody1, state.acc1, getOscType('type1'), 1); run(state.melody2, state.acc2, getOscType('type2'), 2);
     octx.startRendering().then(buf => {
         let res = buf.getChannelData(0).subarray(0, Math.floor(rate * (step * total))); const bl = res.length * 2, ab = new ArrayBuffer(44 + bl), v = new DataView(ab);
         const wS = (o :number, s : string) => { for (let i=0; i<s.length; i++) v.setUint8(o+i, s.charCodeAt(i)); };
@@ -287,21 +289,21 @@ function dlWav() {
         v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
         v.setUint16(32, 2, true); v.setUint16(34, 16, true); wS(36, 'data'); v.setUint32(40, bl, true);
         for (let i=0; i<res.length; i++) { let s = Math.max(-1, Math.min(1, res[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); a.download = `duet_${currentMeter}b.wav`; a.click();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); a.download = `duet_${state.currentMeter}b.wav`; a.click();
     });
 }
 function loadM(n : PresetName) {
-    currentPreset = n;
+    state.currentPreset = n;
     setVal('tempo' , tPresets[n]);
     setVal('type1', (n === 'hero' || n === 'puzzle') ? 'square' : 'sawtooth');
     setVal('type2' , 'triangle');
     
     rebuildSequencerUI();
-    melody1.fill(0); melody2.fill(0); acc1.fill(0); acc2.fill(0);
+    state.melody1.fill(0); state.melody2.fill(0); state.acc1.fill(0); state.acc2.fill(0);
     
-    const p = mPresets[n][currentMeter], 
-          npm = (currentMeter === 4) ? 8 : 6, 
-          total = npm * currentPhrase;
+    const p = mPresets[n][state.currentMeter], 
+          npm = (state.currentMeter === 4) ? 8 : 6, 
+          total = npm * state.currentPhrase;
           
     for (let t = 1; t <= 2; t++) {
         const tr = p[`t${t}`as 't1' | 't2'], 
@@ -315,32 +317,47 @@ function loadM(n : PresetName) {
                 if (d < min) { min = d; cls = v; } 
             }); 
             sel.value = String(cls);
-            if (t === 1) melody1[i] = cls; else melody2[i] = cls;
+            if (t === 1) state.melody1[i] = cls; else state.melody2[i] = cls;
         }
     }
     refreshAccUI(); 
     drawWaveIcon(1); 
     drawWaveIcon(2); 
-    if(isPlaying){ changeTempo(); } else { up(); }
+    if(state.isPlaying){ changeTempo(); } else { up(); }
 }
 
 function changeMeter(m :number) { 
-    currentMeter = m as 4 | 3; 
+    state.currentMeter = m as 4 | 3; 
     document.getElementById('m-4')?.classList.toggle('active', m === 4); 
     document.getElementById('m-3')?.classList.toggle('active', m === 3); 
-    stepIndex = 0; 
-    loadM(currentPreset); 
+    state.stepIndex = 0; 
+    loadM(state.currentPreset); 
 }
 
 function changePhrase(p : number) { 
-    currentPhrase = p; 
+    state.currentPhrase = p; 
     for(let i=1; i<=4; i++) { 
         document.getElementById('p-'+i)?.classList.toggle('active', i === p); 
     } 
-    stepIndex = 0; 
+    state.stepIndex = 0; 
     rebuildSequencerUI(); 
     refreshAccUI(); 
-    if(isPlaying){ changeTempo(); } else { up(); } 
+    if(state.isPlaying){ changeTempo(); } else { up(); } 
 }
 
+
+// HTMLの onclick="..." から呼ばれる関数をグローバルに公開する
+Object.assign(window, {
+    togglePlay,
+    saveData,
+    loadData,
+    dlWav,
+    changeMeter,
+    changePhrase,
+    changeTempo,
+    loadM,
+    up
+});
+
 loadM('hero');
+
