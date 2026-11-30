@@ -20,7 +20,7 @@ const getNum = (id: string): number => {
 };
 
 // 3. 要素に「値（文字列または数値）」をセットする（★loadData用！）
-const setVal = (id: string, val: string | number): void => {
+export const setVal = (id: string, val: string | number): void => {
   const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
   if (el) el.value = String(val);
 };
@@ -47,14 +47,18 @@ function readAllDataFromUI() {
     } 
 }
 
-export function up() { 
-    ['vol','tempo','echo','atk1','dec1','harm1','atk2','dec2','harm2'].forEach(k => { 
+export function up(truckno : 0 | 1 | 2  = 0) { 
+    ['vol','tempo','echo','vol1','atk1','dec1','sas1','res1','harm1','low1','vol2','atk2','dec2','sas2','res2','harm2','low2'].forEach(k => { 
         const el = document.getElementById('v-' + k);
         const input = document.getElementById(k) as HTMLInputElement | null;
         if (el && input) el.textContent = input.value; 
     }); 
     readAllDataFromUI();
     genC(); 
+
+    if(truckno == 0 ) return;
+    const rtn = document.getElementById('inst'+truckno) as HTMLInputElement | HTMLSelectElement | null;
+    if (rtn) rtn.value = 'custom';
 }
 
 
@@ -62,7 +66,7 @@ export function toggleAcc(t : number, i : number, v : number) {
     const arr = (t === 1) ? state.acc1 : state.acc2; 
     arr[i] = (arr[i] === v) ? 0 : v; 
     refreshAccUI(); 
-    up(); 
+    up(0); 
     if(!state.isPlaying) {
         const ctx = actx;
         let f = (t === 1) ? state.melody1[i] : state.melody2[i];
@@ -88,68 +92,146 @@ function refreshAccUI() {
     }
 }
 
-function playNote(ctx : BaseAudioContext , f : number, type : OscillatorType, echo : number, vol : number, time : number, dur : number, trackNum : number) {
+function playNote(
+    ctx: BaseAudioContext,
+    f: number,
+    type: OscillatorType,
+    echo: number,
+    vol: number,
+    time: number,
+    dur: number,
+    trackNum: number
+) {
     if (f === 0 || isNaN(f)) return;
-    const atk = getV('atk' + trackNum) as number, dec = getV('dec' + trackNum) as number;
-    const harm = getV('harm' + trackNum) as number / 100; 
-    
-    const baseGain = ctx.createGain(), mG = ctx.createGain(); 
-    mG.connect(ctx.destination);
-    
-    let fac = 0.05; 
-    if (type==='sine') fac=0.20; else if (type==='triangle') fac=0.15; 
-    if (f<200&&(type==='sine'||type==='triangle')) fac*=2.2;
-    const maxVolume = fac * (vol / 100);
 
-    const envelopeDuration = Math.max(0.001, Math.min(dur, atk + dec));
+    const atk = Math.max(0.005, getNum('atk' + trackNum)); // プチノイズ防止の最小アタック
+    const dec = Math.max(0.005, getNum('dec' + trackNum));
+    const sas = getNum('sas' + trackNum) / 100; // 0.0 〜 1.0 に正規化
+    const res = Math.max(0.01, getNum('res' + trackNum));
 
-    baseGain.gain.setValueAtTime(0, time);
-    baseGain.gain.linearRampToValueAtTime(maxVolume, time + atk);
-    baseGain.gain.exponentialRampToValueAtTime(0.001, time + envelopeDuration);
+    const harm = getNum('harm' + trackNum) / 100;
+    const tvol = getNum('vol' + trackNum) / 50;
+    const tlow = getNum('low' + trackNum) / 100;
 
-    mG.gain.setValueAtTime(1.0, time);
-    mG.gain.exponentialRampToValueAtTime(0.001, time + dur + (echo > 0 ? echo * 2.5 : 0));
+    // 音量バランス補正
+    let fac = 0.05;
+    if (type === 'sine') fac = 0.20;
+    else if (type === 'triangle') fac = 0.15;
 
-    let out : AudioNode = mG;
-    if (echo > 0) { 
-        const d = ctx.createDelay(); d.delayTime.setValueAtTime(0.15, time); 
-        const fG = ctx.createGain(); fG.gain.setValueAtTime(echo, time); 
-        d.connect(fG); fG.connect(d); fG.connect(mG); out = d; 
+    let pitchFactor = 1.0;
+    if (f < 440) {
+        pitchFactor = Math.min(6.0, 1.0 + (Math.log2(440 / f) * 4));
     }
 
+    const peakVol = Math.max(0.001, fac * (vol / 100) * pitchFactor * tvol);
+    const sustainVol = Math.max(0.001, peakVol * sas); // exponentialRamp用に最小0.001を確保
+
+    // ★ ADSRエンベロープを正確にスケジュールするヘルパー関数
+    const applyAdsr = (gainParam: AudioParam, maxV: number, susV: number) => {
+        const atkEnd = time + atk;
+        const decEnd = atkEnd + dec;
+        const noteEnd = time + dur;       // 鍵盤を離す時刻（タイの終わり）
+        const relEnd = noteEnd + res;     // 余韻が完全に消える時刻
+
+        gainParam.setValueAtTime(0.0001, time);
+
+        if (noteEnd <= atkEnd) {
+            // 音がアタックより短い場合：途中まで上がってすぐリリースへ
+            const ratio = dur / atk;
+            const reachedVol = Math.max(0.001, maxV * ratio);
+            gainParam.linearRampToValueAtTime(reachedVol, noteEnd);
+            gainParam.exponentialRampToValueAtTime(0.0001, relEnd);
+        } else if (noteEnd <= decEnd) {
+            // アタックは完了したがディケイ途中で離鍵した場合
+            gainParam.linearRampToValueAtTime(maxV, atkEnd);
+            const decProgress = (noteEnd - atkEnd) / dec;
+            const reachedVol = Math.max(0.001, maxV - (maxV - susV) * decProgress);
+            gainParam.linearRampToValueAtTime(reachedVol, noteEnd);
+            gainParam.exponentialRampToValueAtTime(0.0001, relEnd);
+        } else {
+            // 通常のフルADSR（タイで音が伸びる場合もここを通る）
+            gainParam.linearRampToValueAtTime(maxV, atkEnd);     // Attack: 0 -> Peak
+            gainParam.linearRampToValueAtTime(susV, decEnd);     // Decay: Peak -> Sustain
+            gainParam.setValueAtTime(susV, noteEnd);             // Sustain: 離鍵まで音量を完全維持！
+            gainParam.exponentialRampToValueAtTime(0.0001, relEnd); // Release: 離鍵 -> 0
+        }
+    };
+
+    const totalEndTime = time + dur + res;
+
+    // マスターゲイン（ここでは減衰させず1.0固定にする）
+    const mG = ctx.createGain();
+    mG.gain.setValueAtTime(1.0, time);
+    mG.connect(ctx.destination);
+
+    // エコー回路
+    let out: AudioNode = mG;
+    if (echo > 0) {
+        const d = ctx.createDelay();
+        d.delayTime.setValueAtTime(0.15, time);
+        const fG = ctx.createGain();
+        fG.gain.setValueAtTime(echo, time);
+        d.connect(fG);
+        fG.connect(d);
+        fG.connect(mG);
+        out = d;
+    }
+
+    // 低音ブーストフィルター
+    const lowBoostFilter = ctx.createBiquadFilter();
+    lowBoostFilter.type = "lowshelf";
+    lowBoostFilter.frequency.setValueAtTime(200, time);
+    lowBoostFilter.gain.setValueAtTime(20 * tlow, time);
+
+    // メインオシレーター
+    const baseGain = ctx.createGain();
+    applyAdsr(baseGain.gain, peakVol, sustainVol);
+
     const osc = ctx.createOscillator();
-    osc.type = type; osc.frequency.setValueAtTime(f, time); 
-    osc.connect(baseGain); baseGain.connect(mG); baseGain.connect(out); 
-    osc.start(time); osc.stop(time + dur);
-    state.activeOscillators.push(osc); 
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, time);
+    osc.connect(lowBoostFilter);
+    lowBoostFilter.connect(baseGain);
+    baseGain.connect(mG);
+    if (echo > 0) baseGain.connect(out); // エコーON時のみディレイへ送る（二重接続防止）
+
+    osc.start(time);
+    osc.stop(totalEndTime + 0.05); // リリース完了まで鳴らし切る
+    state.activeOscillators.push(osc);
 
     osc.onended = () => {
         try {
             osc.disconnect();
             baseGain.disconnect();
             if (echo > 0) out.disconnect();
-        } catch(e){}
+        } catch (e) {}
     };
 
+    // 倍音オシレーター（harmの比率を反映）
     if (harm > 0) {
-        const harmOsc = ctx.createOscillator(), harmGain = ctx.createGain();
-        harmGain.gain.setValueAtTime(0, time);
-        harmGain.gain.linearRampToValueAtTime(maxVolume * harm, time + atk);
-        harmGain.gain.exponentialRampToValueAtTime(0.001, time + envelopeDuration);
-        harmOsc.type = 'sine'; harmOsc.frequency.setValueAtTime(f * 2, time);
-        harmOsc.connect(harmGain); harmGain.connect(mG); harmGain.connect(out);
-        harmOsc.start(time); harmOsc.stop(time + dur);
+        const harmOsc = ctx.createOscillator();
+        const harmGain = ctx.createGain();
+        applyAdsr(harmGain.gain, peakVol * harm, sustainVol * harm);
+
+        harmOsc.type = 'sine';
+        harmOsc.frequency.setValueAtTime(f * 2, time);
+        harmOsc.connect(harmGain);
+        harmGain.connect(mG);
+        if (echo > 0) harmGain.connect(out);
+
+        harmOsc.start(time);
+        harmOsc.stop(totalEndTime + 0.05);
         state.activeOscillators.push(harmOsc);
-        
+
         harmOsc.onended = () => {
             try {
                 harmOsc.disconnect();
                 harmGain.disconnect();
-                mG.disconnect();
-            } catch(e){}
+            } catch (e) {}
         };
     }
 }
+
 
 function playTracks(ctx : AudioContext, vol : number, currentStepDuration : number) {
     const totalLoopLength = ((state.currentMeter === 4) ? 8 : 6) * state.currentPhrase;
@@ -164,7 +246,7 @@ function playTracks(ctx : AudioContext, vol : number, currentStepDuration : numb
         const dur = currentStepDuration * (1 + tied) * 0.9;
         if (acc[state.stepIndex] === 1) f *= 1.059463; 
         else if (acc[state.stepIndex] === -1) f /= 1.059463;
-        playNote(ctx, f, ty, getV('echo') as number, vol, now, dur, tNum);
+        playNote(ctx, f, ty, getNum('echo'), vol, now, dur, tNum);
     };
     run(state.melody1, state.acc1, getV('type1') as OscillatorType, 1); 
     run(state.melody2, state.acc2, getV('type2') as OscillatorType, 2);
@@ -251,7 +333,7 @@ function loadData() {
             }
         }
     refreshAccUI(); drawWaveIcon(1); drawWaveIcon(2);
-    if(state.isPlaying){ changeTempo(); } else { up(); }
+    if(state.isPlaying){ changeTempo(); } else { up(0); }
     alert('📤 スロット ' + slot + ' のシンセ＆楽譜を完全ロードしました！');
     }
 }
@@ -323,7 +405,7 @@ function loadM(n : PresetName) {
     refreshAccUI(); 
     drawWaveIcon(1); 
     drawWaveIcon(2); 
-    if(state.isPlaying){ changeTempo(); } else { up(); }
+    if(state.isPlaying){ changeTempo(); } else { up(0); }
 }
 
 function changeMeter(m :number) { 
@@ -342,7 +424,7 @@ function changePhrase(p : number) {
     state.stepIndex = 0; 
     rebuildSequencerUI(); 
     refreshAccUI(); 
-    if(state.isPlaying){ changeTempo(); } else { up(); } 
+    if(state.isPlaying){ changeTempo(); } else { up(0); } 
 }
 
 

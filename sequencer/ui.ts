@@ -1,6 +1,6 @@
-import { scaleTable1, scaleTable2, state/* など */ } from './config';
+import { scaleTable1, scaleTable2, state, instPresets/* など */ } from './config';
 // ui.ts
-import { up, getOscType } from './audio';
+import { up, getOscType, setVal } from './audio';
 
 function copyC() {
     const inputBox = document.getElementById('cText') as HTMLInputElement | null;
@@ -53,7 +53,7 @@ export function rebuildSequencerUI() {
             
                 const sel = document.getElementById(`t${t}-s-${i}`);
                 if(sel){
-                    sel.addEventListener('change', up);
+                    sel.addEventListener('change', () => up(0));
                     Object.entries(tbl).forEach(([n, freq]) => { 
                         const o = document.createElement('option');
                         o.value = String(freq); 
@@ -66,8 +66,39 @@ export function rebuildSequencerUI() {
     }
 }
 
+// 2. 楽器プリセットが選ばれた時の処理
+function setadsr(trackNum : 1 | 2 ) {
+    const instSelect = document.getElementById('inst' + trackNum) as HTMLSelectElement | null;
+    if (!instSelect) return;
+
+    const selectedPreset = instSelect.value; // ここは 'flute' などの楽器名（string）
+    const params = instPresets[selectedPreset]; // ここで InstrumentParams が取り出せる！
+    //const selectedPreset : InstrumentParams["waveType"] = instSelect.value;
+    if(!params) return;
+    // 「カスタム（手動）」が選ばれている場合は何もしない
+    if (selectedPreset === 'custom') return;
+    
+    //const preset= instrumentPresets[selectedPreset];
+    //if (!preset) return;
+    
+    // UIのスライダーの値をプリセット値に書き換える
+    setVal('atk' + trackNum, params.attack);
+    setVal('dec' + trackNum, params.decay);
+    setVal('sas' + trackNum, params.sustain);
+    setVal('res' + trackNum, params.release);
+    
+    // 波形選択（type）も楽器に合わせて自動で最適なものに変更する
+    const typeSelect = document.getElementById('type' + trackNum) as HTMLInputElement | HTMLSelectElement | null;
+    if (typeSelect) {
+        typeSelect.value = params.waveType;
+        if (typeof drawWaveIcon === 'function') drawWaveIcon(trackNum);
+    }
+}
+
+
 // HTMLの onclick="..." から呼ばれる関数をグローバルに公開する
 Object.assign(window, {
     drawWaveIcon,
-    copyC
+    copyC,
+    setadsr
 });

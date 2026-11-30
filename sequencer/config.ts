@@ -76,4 +76,28 @@ export const mPresets = {
     }
 };
 
-//const tPresets = { hero: 130, town: 100, dark: 90, stg: 160, battle: 145, puzzle: 150 };
+export interface InstrumentParams {
+    vol: number;      // 音量 (0〜100)
+    attack: number;   // アタック (秒)
+    decay: number;    // ディケイ (秒)
+    sustain: number;  // サスティン (0〜100)
+    release: number;  // リリース (秒)
+    harmonic: number; // 倍音ブレンド (0〜100)
+    bassBoost: number;// 低音ブースト (0〜100)
+    waveType: OscillatorType;
+    //waveType: string;
+}
+
+// config.ts
+export const instPresets: Record<string, InstrumentParams> = {
+//export const instPresets = {
+    flute:   { vol: 50, attack: 0.08, decay: 0.1, sustain: 85, release: 0.08, harmonic: 10, bassBoost: 0,  waveType: 'sine' },
+    strings: { vol: 50, attack: 0.20, decay: 0.00, sustain: 100, release: 0.35, harmonic: 10, bassBoost: 0, waveType: 'sawtooth' },
+    guitar: {  vol: 50, attack: 0.00, decay: 0.40, sustain: 15,  release: 0.15, harmonic: 10, bassBoost: 0, waveType: 'triangle' }, 
+    famicom: {  vol: 50, attack: 0.01, decay: 0.15, sustain: 50,  release: 0.15, harmonic: 10, bassBoost: 0, waveType: 'square' } 
+};
+//export type InstPresetName = keyof typeof instPresets;
+// もし楽器名が固定なら、以下のように書くとさらに型安全になります
+// export const instPresets = { flute: { ... }, strings: { ... } };
+// export type InstPresetName = keyof typeof instPresets;
+
