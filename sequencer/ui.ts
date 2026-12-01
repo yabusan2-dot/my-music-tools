@@ -82,11 +82,15 @@ function setadsr(trackNum : 1 | 2 ) {
     //if (!preset) return;
     
     // UIのスライダーの値をプリセット値に書き換える
+    setVal('vol' + trackNum, params.vol);
     setVal('atk' + trackNum, params.attack);
     setVal('dec' + trackNum, params.decay);
     setVal('sas' + trackNum, params.sustain);
     setVal('res' + trackNum, params.release);
-    
+    setVal('harm' + trackNum, params.harmonic);
+    setVal('low' + trackNum, params.bassBoost);
+    setVal('echo' + trackNum, params.echo);
+
     // 波形選択（type）も楽器に合わせて自動で最適なものに変更する
     const typeSelect = document.getElementById('type' + trackNum) as HTMLInputElement | HTMLSelectElement | null;
     if (typeSelect) {

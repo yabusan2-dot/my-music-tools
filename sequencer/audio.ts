@@ -48,7 +48,7 @@ function readAllDataFromUI() {
 }
 
 export function up(truckno : 0 | 1 | 2  = 0) { 
-    ['vol','tempo','echo','vol1','atk1','dec1','sas1','res1','harm1','low1','vol2','atk2','dec2','sas2','res2','harm2','low2'].forEach(k => { 
+    ['vol','tempo','echo','vol1','atk1','dec1','sas1','res1','harm1','low1','echo1','vol2','atk2','dec2','sas2','res2','harm2','low2','echo2'].forEach(k => { 
         const el = document.getElementById('v-' + k);
         const input = document.getElementById(k) as HTMLInputElement | null;
         if (el && input) el.textContent = input.value; 
@@ -123,7 +123,7 @@ function playNote(
         pitchFactor = Math.min(6.0, 1.0 + (Math.log2(440 / f) * 4));
     }
 
-    const peakVol = Math.max(0.001, fac * (vol / 100) * pitchFactor * tvol);
+    const peakVol = Math.max(0.001, fac * (vol / 100) * pitchFactor * tvol * 0.5);
     const sustainVol = Math.max(0.001, peakVol * sas); // exponentialRamp用に最小0.001を確保
 
     // ★ ADSRエンベロープを正確にスケジュールするヘルパー関数
@@ -193,7 +193,17 @@ function playNote(
     osc.connect(lowBoostFilter);
     lowBoostFilter.connect(baseGain);
     baseGain.connect(mG);
-    if (echo > 0) baseGain.connect(out); // エコーON時のみディレイへ送る（二重接続防止）
+
+    // トラックごとのエコー送り量（0.0 〜 1.0）
+    const trackEchoSend = getNum('echo' + trackNum) / 100;
+    // エコー回路へ送る専用ゲイン
+    let sendGain: GainNode | null = null;
+    if (echo > 0 && trackEchoSend > 0) {
+    sendGain = ctx.createGain();
+    sendGain.gain.setValueAtTime(trackEchoSend, time);
+    baseGain.connect(sendGain);
+    sendGain.connect(out);
+    }
 
     osc.start(time);
     osc.stop(totalEndTime + 0.05); // リリース完了まで鳴らし切る
@@ -217,7 +227,8 @@ function playNote(
         harmOsc.frequency.setValueAtTime(f * 2, time);
         harmOsc.connect(harmGain);
         harmGain.connect(mG);
-        if (echo > 0) harmGain.connect(out);
+        if (sendGain) harmGain.connect(sendGain); // ← ここを sendGain に繋ぐ！
+        //if (echo > 0) harmGain.connect(out);
 
         harmOsc.start(time);
         harmOsc.stop(totalEndTime + 0.05);
@@ -231,7 +242,6 @@ function playNote(
         };
     }
 }
-
 
 function playTracks(ctx : AudioContext, vol : number, currentStepDuration : number) {
     const totalLoopLength = ((state.currentMeter === 4) ? 8 : 6) * state.currentPhrase;
@@ -430,6 +440,7 @@ function changePhrase(p : number) {
 
 // HTMLの onclick="..." から呼ばれる関数をグローバルに公開する
 Object.assign(window, {
+    toggleAcc,
     togglePlay,
     saveData,
     loadData,

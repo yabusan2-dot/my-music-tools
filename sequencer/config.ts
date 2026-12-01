@@ -84,20 +84,20 @@ export interface InstrumentParams {
     release: number;  // リリース (秒)
     harmonic: number; // 倍音ブレンド (0〜100)
     bassBoost: number;// 低音ブースト (0〜100)
+    echo: number; // ★楽器ごとのベストな空間響き（推奨エコー値）を追加
     waveType: OscillatorType;
-    //waveType: string;
 }
 
-// config.ts
 export const instPresets: Record<string, InstrumentParams> = {
-//export const instPresets = {
-    flute:   { vol: 50, attack: 0.08, decay: 0.1, sustain: 85, release: 0.08, harmonic: 10, bassBoost: 0,  waveType: 'sine' },
-    strings: { vol: 50, attack: 0.20, decay: 0.00, sustain: 100, release: 0.35, harmonic: 10, bassBoost: 0, waveType: 'sawtooth' },
-    guitar: {  vol: 50, attack: 0.00, decay: 0.40, sustain: 15,  release: 0.15, harmonic: 10, bassBoost: 0, waveType: 'triangle' }, 
-    famicom: {  vol: 50, attack: 0.01, decay: 0.15, sustain: 50,  release: 0.15, harmonic: 10, bassBoost: 0, waveType: 'square' } 
+    flute:    { vol: 50, attack: 0.08, decay: 0.10, sustain: 85,  release: 0.08, harmonic: 10, bassBoost: 0,  echo: 25, waveType: 'sine' },
+    strings:  { vol: 50, attack: 0.20, decay: 0.00, sustain: 100, release: 0.35, harmonic: 10, bassBoost: 0,  echo: 35, waveType: 'sawtooth' },
+    guitar:   { vol: 50, attack: 0.00, decay: 0.40, sustain: 15,  release: 0.15, harmonic: 10, bassBoost: 0,  echo: 20, waveType: 'triangle' }, 
+    famicom:  { vol: 50, attack: 0.01, decay: 0.15, sustain: 50,  release: 0.15, harmonic: 10, bassBoost: 0,  echo: 10, waveType: 'square' },
+    organ:    { vol: 50, attack: 0.03, decay: 0.05, sustain: 100, release: 0.05, harmonic: 65, bassBoost: 15, echo: 30, waveType: 'sine' },
+    musicbox: { vol: 55, attack: 0.00, decay: 0.55, sustain: 5,   release: 0.45, harmonic: 50, bassBoost: 0,  echo: 45, waveType: 'sine' },
+    cembalo:  { vol: 50, attack: 0.00, decay: 0.40, sustain: 0,   release: 0.20, harmonic: 35, bassBoost: 0,  echo: 40, waveType: 'sawtooth' },
+    brass:    { vol: 50, attack: 0.07, decay: 0.20, sustain: 85,  release: 0.15, harmonic: 25, bassBoost: 25, echo: 40, waveType: 'sawtooth' },
+    woodbass: { vol: 60, attack: 0.01, decay: 0.35, sustain: 10,  release: 0.20, harmonic: 30, bassBoost: 80, echo: 10, waveType: 'triangle' },
+    synbass:  { vol: 55, attack: 0.01, decay: 0.25, sustain: 45,  release: 0.10, harmonic: 0,  bassBoost: 90, echo: 10, waveType: 'sawtooth' }
 };
-//export type InstPresetName = keyof typeof instPresets;
-// もし楽器名が固定なら、以下のように書くとさらに型安全になります
-// export const instPresets = { flute: { ... }, strings: { ... } };
-// export type InstPresetName = keyof typeof instPresets;
 

@@ -87,23 +87,25 @@
     <div class="synth-grid">
         <div class="synth-panel" style="border-left: 3px solid #00bcd4;">
             <div style="font-weight:bold; color:#00bcd4;">🎛️ メロディの楽器エディット</div>
-            <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol1">50</span>%</label><input type="range" id="vol1" min="0" max="100" step="5" value="50" oninput="up(0)"></div>
+            <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol1">50</span>%</label><input type="range" id="vol1" min="0" max="100" step="5" value="50" oninput="up(1)"></div>
             <div class="synth-row"><label>アタック (立上り): <span id="v-atk1">0.01</span>秒</label><input type="range" id="atk1" min="0" max="0.3" step="0.01" value="0.01" oninput="up(1)"></div>
             <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec1">0.15</span>秒</label><input type="range" id="dec1" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(1)"></div>
             <div class="synth-row"><label>サスティン (持続): <span id="v-sas1">50</span>%</label><input type="range" id="sas1" min="0" max="100" step="5" value="50" oninput="up(1)"></div>
             <div class="synth-row"><label>リリース (余韻): <span id="v-res1">0.15</span>秒</label><input type="range" id="res1" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(1)"></div>
-            <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm1">0</span>%</label><input type="range" id="harm1" min="5" max="100" step="5" value="0" oninput="up(0)"></div>
-            <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low1">0</span>%</label><input type="range" id="low1" min="5" max="100" step="5" value="0" oninput="up(0)"></div>
+            <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm1">0</span>%</label><input type="range" id="harm1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
+            <div class="synth-row"><label>エコー (残響): <span id="v-echo1">0</span>%</label><input type="range" id="echo1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
+            <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low1">0</span>%</label><input type="range" id="low1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
         </div>
         <div class="synth-panel" style="border-left: 3px solid #ff9800;">
             <div style="font-weight:bold; color:#ff9800;">🎛️ ベースの楽器エディット</div>
-            <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol2">50</span>%</label><input type="range" id="vol2" min="0" max="100" step="5" value="50" oninput="up(0)"></div>
+            <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol2">50</span>%</label><input type="range" id="vol2" min="0" max="100" step="5" value="50" oninput="up(2)"></div>
             <div class="synth-row"><label>アタック (立上り): <span id="v-atk2">0.01</span>秒</label><input type="range" id="atk2" min="0" max="0.3" step="0.01" value="0.01" oninput="up(2)"></div>
             <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec2">0.25</span>秒</label><input type="range" id="dec2" min="0.02" max="0.5" step="0.01" value="0.25" oninput="up(2)"></div>
             <div class="synth-row"><label>サスティン (持続): <span id="v-sas2">50</span>%</label><input type="range" id="sas2" min="0" max="100" step="5" value="50" oninput="up(2)"></div>
             <div class="synth-row"><label>リリース (余韻): <span id="v-res2">0.15</span>秒</label><input type="range" id="res2" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(2)"></div>
-            <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm2">0</span>%</label><input type="range" id="harm2" min="5" max="100" step="5" value="0" oninput="up(0)"></div>
-            <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low2">0</span>%</label><input type="range" id="low2" min="5" max="100" step="5" value="0" oninput="up(0)"></div>
+            <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm2">0</span>%</label><input type="range" id="harm2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
+            <div class="synth-row"><label>エコー (残響): <span id="v-echo2">0</span>%</label><input type="range" id="echo2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
+            <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low2">0</span>%</label><input type="range" id="low2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
         </div>
     </div>
 
@@ -116,6 +118,10 @@
                     <option value="strings">弦楽器</option>
                     <option value="guitar">ギター</option>
                     <option value="famicom">ファミコン風</option>
+                    <option value="organ">オルガン</option>
+                    <option value="musicbox">オルゴール</option>
+                    <option value="cembalo">チェンパロ</option>
+                    <option value="brass">シンセブラス</option>
                 </select>                
                 <select id="type1" onchange="drawWaveIcon(1); up();" style="width:150px; padding:2px; font-size:0.75rem;"><option value="sine">sine（滑らか）</option><option value="square" selected>square（ピコピコ）</option><option value="sawtooth">sawtooth（のこぎり歯）</option><option value="triangle">triangle（ファミコン風）</option></select>
                 <div class="wave-preview-box" id="wavePreview1"></div>
@@ -130,8 +136,12 @@
                     <option value="custom">カスタム（手動調整）</option>
                     <option value="flute">フルート</option>
                     <option value="strings">弦楽器</option>
-                    <option value="guitar">ギター</option>
                     <option value="famicom">ファミコン風</option>
+                    <option value="organ">オルガン</option>
+                    <option value="cembalo">チェンパロ</option>
+                    <option value="brass">シンセブラス</option>
+                    <option value="woodbass">ウッドベース</option>
+                    <option value="synbass">シンセベース</option>
                 </select>                
                 <select id="type2" onchange="drawWaveIcon(2); up();" style="width:150px; padding:2px; font-size:0.75rem;"><option value="sine">sine（滑らか）</option><option value="square">square（ピコピコ）</option><option value="sawtooth">sawtooth（のこぎり歯）</option><option value="triangle" selected>triangle（ファミコン風）</option></select>
                 <div class="wave-preview-box" id="wavePreview2"></div>
