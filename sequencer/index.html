@@ -40,7 +40,6 @@
         .btn-load { background: #f4b400 !important; color: #1e1e24 !important; }
         .all-setting-group { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
         .all-setting-group input[type="range" ]{width:220px;}
-        /* 🔴 新設：どうぶつの森風の可愛い音色がデザインできるシンセサイザーパネル */
         .synth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; background: #222; padding: 8px; border-radius: 6px; }
         .synth-panel { background: #2d2d38; padding: 6px; border-radius: 4px; font-size: 0.75rem; }
         .synth-row { margin-top: 4px; display: flex; flex-direction: column; }
@@ -48,14 +47,47 @@
 </head>
 <body>
     <h3>🎼 2声BGM作曲メーカー (楽器エディット版)</h3>
-    <div class="grid">
-        <button class="preset" onclick="loadM('hero')">⚔️ 勇者(王道)</button>
-        <button class="preset" onclick="loadM('town')">🏡 街(のんびり)</button>
-        <button class="preset" onclick="loadM('dark')">😈 魔王城(重低音)</button>
-        <button class="preset" onclick="loadM('stg')">🚀 STG(疾走)</button>
-        <button class="preset" onclick="loadM('battle')">🥊 対戦(緊迫)</button>
-        <button class="preset" onclick="loadM('puzzle')">🧩 落ちゲー(中毒)</button>
+
+    <!-- 5軸・AIフレーズディスカバリー -->
+    <!-- フレーズデータベース検索 -->
+    <div class="save-box" style="border-color: #27ae60;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.85rem; font-weight:bold; color:#00e676;">🤖 フレーズディスカバリー（全ストック検索）</span>
+            <button onclick="playCurrentPreview()" style="background:#e67e22; color:#fff; padding:4px 10px; font-size:0.75rem;">🔄 最新生成曲を仮ロード</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; margin-bottom: 8px;">
+            <input type="search" id="search-keyword" oninput="filterPhrases()" placeholder="🔍 曲名・タグ・楽器で検索 (例: 冬, 城, piano, 緊張)" style="font-size:0.78rem; padding:5px 8px;">
+            <select id="search-category" onchange="filterPhrases()" style="font-size:0.78rem;">
+                <option value="">📂 すべてのカテゴリ</option>
+                <optgroup label="ジャンル・場面">
+                    <option value="アクション">アクション</option>
+                    <option value="シューティング">シューティング</option>
+                    <option value="パズル">パズル</option>
+                    <option value="シミュレーション">シミュレーション</option>
+                    <option value="ファンタジー">ファンタジー</option>
+                    <option value="戦闘">戦闘・バトル</option>
+                    <option value="ダンジョン">ダンジョン</option>
+                </optgroup>
+                <optgroup label="雰囲気・季節">
+                    <option value="のどか">のどか・日常</option>
+                    <option value="緊張">緊張・シリアス</option>
+                    <option value="コミカル">コミカル</option>
+                    <option value="春">春</option>
+                    <option value="夏">夏</option>
+                    <option value="秋">秋</option>
+                    <option value="冬">冬</option>
+                </optgroup>
+                <optgroup label="メンテナンス">
+                    <option value="__NOTE__">📝 メモあり（手直し対象）</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div id="search-results" class="grid" style="margin-bottom:0; max-height:130px; overflow-y:auto;"></div>
     </div>
+
+
     <div class="mode-container">
         <button id="m-4" class="mode-btn active" onclick="changeMeter(4)">𝄴 4拍子モード</button>
         <button id="m-3" class="mode-btn" onclick="changeMeter(3)">𝄳 3拍子モード</button>
@@ -67,7 +99,7 @@
         <button id="p-4" class="mode-btn phrase-btn" onclick="changePhrase(4)">4フレーズ</button>
     </div>
     <div class="save-box">
-        <div class="save-input-group">
+        <div class="save-input-group" style="margin-bottom:0;">
             <span style="font-size:0.75rem; font-weight:bold; white-space:nowrap; color:#00bcd4;">🗄️ 保存先リスト:</span>
             <select id="saveSlot" style="flex:1; padding:4px; font-size:0.8rem;">
                 <option value="1">🎵 アレンジ・スロット 1</option>
@@ -89,9 +121,9 @@
             <div style="font-weight:bold; color:#00bcd4;">🎛️ メロディの楽器エディット</div>
             <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol1">50</span>%</label><input type="range" id="vol1" min="0" max="100" step="5" value="50" oninput="up(1)"></div>
             <div class="synth-row"><label>アタック (立上り): <span id="v-atk1">0.01</span>秒</label><input type="range" id="atk1" min="0" max="0.3" step="0.01" value="0.01" oninput="up(1)"></div>
-            <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec1">0.15</span>秒</label><input type="range" id="dec1" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(1)"></div>
+            <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec1">0.15</span>秒</label><input type="range" id="dec1" min="0.02" max="1.0" step="0.01" value="0.15" oninput="up(1)"></div>
             <div class="synth-row"><label>サスティン (持続): <span id="v-sas1">50</span>%</label><input type="range" id="sas1" min="0" max="100" step="5" value="50" oninput="up(1)"></div>
-            <div class="synth-row"><label>リリース (余韻): <span id="v-res1">0.15</span>秒</label><input type="range" id="res1" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(1)"></div>
+            <div class="synth-row"><label>リリース (余韻): <span id="v-res1">0.15</span>秒</label><input type="range" id="res1" min="0.01" max="0.5" step="0.01" value="0.15" oninput="up(1)"></div>
             <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm1">0</span>%</label><input type="range" id="harm1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
             <div class="synth-row"><label>エコー (残響): <span id="v-echo1">0</span>%</label><input type="range" id="echo1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
             <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low1">0</span>%</label><input type="range" id="low1" min="0" max="100" step="5" value="0" oninput="up(1)"></div>
@@ -100,9 +132,9 @@
             <div style="font-weight:bold; color:#ff9800;">🎛️ ベースの楽器エディット</div>
             <div class="synth-row"><label>音量 (ボリューム): <span id="v-vol2">50</span>%</label><input type="range" id="vol2" min="0" max="100" step="5" value="50" oninput="up(2)"></div>
             <div class="synth-row"><label>アタック (立上り): <span id="v-atk2">0.01</span>秒</label><input type="range" id="atk2" min="0" max="0.3" step="0.01" value="0.01" oninput="up(2)"></div>
-            <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec2">0.25</span>秒</label><input type="range" id="dec2" min="0.02" max="0.5" step="0.01" value="0.25" oninput="up(2)"></div>
+            <div class="synth-row"><label>ディケイ (キレ): <span id="v-dec2">0.25</span>秒</label><input type="range" id="dec2" min="0.02" max="1.0" step="0.01" value="0.25" oninput="up(2)"></div>
             <div class="synth-row"><label>サスティン (持続): <span id="v-sas2">50</span>%</label><input type="range" id="sas2" min="0" max="100" step="5" value="50" oninput="up(2)"></div>
-            <div class="synth-row"><label>リリース (余韻): <span id="v-res2">0.15</span>秒</label><input type="range" id="res2" min="0.02" max="0.5" step="0.01" value="0.15" oninput="up(2)"></div>
+            <div class="synth-row"><label>リリース (余韻): <span id="v-res2">0.15</span>秒</label><input type="range" id="res2" min="0.01" max="0.5" step="0.01" value="0.15" oninput="up(2)"></div>
             <div class="synth-row"><label>つや・太さ (倍音ブレンド): <span id="v-harm2">0</span>%</label><input type="range" id="harm2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
             <div class="synth-row"><label>エコー (残響): <span id="v-echo2">0</span>%</label><input type="range" id="echo2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
             <div class="synth-row"><label>低音強調 (ブースト): <span id="v-low2">0</span>%</label><input type="range" id="low2" min="0" max="100" step="5" value="0" oninput="up(2)"></div>
@@ -114,6 +146,7 @@
             <div class="wave-ui-group">
                 <select id="inst1" onchange="setadsr(1); up(0);" style="width:150px; padding:2px; font-size:0.75rem;">
                     <option value="custom">カスタム（手動調整）</option>
+                    <option value="piano">ピアノ</option>
                     <option value="flute">フルート</option>
                     <option value="strings">弦楽器</option>
                     <option value="guitar">ギター</option>
@@ -134,8 +167,10 @@
             <div class="wave-ui-group">
                 <select id="inst2" onchange="setadsr(2); up(0);" style="width:150px; padding:2px; font-size:0.75rem;">
                     <option value="custom">カスタム（手動調整）</option>
+                    <option value="piano">ピアノ</option>
                     <option value="flute">フルート</option>
                     <option value="strings">弦楽器</option>
+                    <option value="guitar">ギター</option>
                     <option value="famicom">ファミコン風</option>
                     <option value="organ">オルガン</option>
                     <option value="cembalo">チェンパロ</option>
