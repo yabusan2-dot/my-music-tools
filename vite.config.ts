@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   // GitHub Pages（サブディレクトリ公開）でパスがズレないようにするための重要設定
@@ -7,8 +7,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        sequencer: resolve(__dirname, 'sequencer/index.html'),
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        sequencer: fileURLToPath(new URL('./sequencer/index.html', import.meta.url)),
         // 今後他のツール（例: rhythm/index.html など）もビルドに含める場合はここに足していく
       },
     },

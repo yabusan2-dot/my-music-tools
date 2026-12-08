@@ -53,7 +53,12 @@
     <div class="save-box" style="border-color: #27ae60;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.85rem; font-weight:bold; color:#00e676;">🤖 フレーズディスカバリー（全ストック検索）</span>
-            <button onclick="playCurrentPreview()" style="background:#e67e22; color:#fff; padding:4px 10px; font-size:0.75rem;">🔄 最新生成曲を仮ロード</button>
+            <div style="display:flex; gap:6px;">
+                <button onclick="loadFromJsonPrompt()" style="background:#9b59b6; color:#fff; padding:4px 10px; font-size:0.75rem;">📋 JSON貼付で即試聴</button>
+                <button onclick="playCurrentPreview()" style="background:#e67e22; color:#fff; padding:4px 10px; font-size:0.75rem;">🔄 最新生成曲を仮ロード</button>
+            </div>
+
+            <!--<button onclick="playCurrentPreview()" style="background:#e67e22; color:#fff; padding:4px 10px; font-size:0.75rem;">🔄 最新生成曲を仮ロード</button>-->
         </div>
 
         <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; margin-bottom: 8px;">

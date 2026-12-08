@@ -1,6 +1,6 @@
 // audio.ts
 import { state, scaleTable1, scaleTable2 } from './config';
-import { phraseDatabase, type PhraseItem } from './phrases';
+import { phraseDatabase, type PhraseItem, normalizePhrase } from './phrases';
 import { rebuildSequencerUI, drawWaveIcon, setadsr, filterPhrases } from './ui';
 
 export const getOscType = (id: string): OscillatorType => {
@@ -436,10 +436,16 @@ export function applyPhraseToSequencer(song: PhraseItem, keepCurrentMeter = fals
 // ★ 新設：ターミナルで生成した current_preview.json を読み込んで試聴ロード
 async function playCurrentPreview() {
     try {
-        const response = await fetch('../../current_preview.json?t=' + Date.now());
+        const response = await fetch('./current_preview.json?t=' + Date.now());
         if (!response.ok) throw new Error('ファイルが見つかりません');
-        const previewSong: PhraseItem = await response.json();
-        applyPhraseToSequencer(previewSong);
+        //const previewSong: PhraseItem = await response.json();
+        //applyPhraseToSequencer(previewSong);
+        // audio.ts の playCurrentPreview 内
+        const rawSong = await response.json();
+        // 配列（複数曲）が来ても単体オブジェクトが来ても先頭曲をロード
+        const target = Array.isArray(rawSong) ? rawSong[0] : rawSong;
+        applyPhraseToSequencer(normalizePhrase(target));
+
     } catch (e) {
         alert('一時ファイル(current_preview.json)の読み込みに失敗しました。ターミナル側で曲が生成されているか確認してください。');
         console.error(e);
@@ -471,6 +477,21 @@ function changePhrase(p: number) {
     if (state.isPlaying) { changeTempo(); } else { up(0); }
 }
 
+// ★ クリップボードやプロンプトからJSONを直接貼り付けて試聴ロード
+function loadFromJsonPrompt() {
+    const rawText = prompt('AIが出力したJSONデータ（1曲または配列）を貼り付けてください:');
+    if (!rawText || !rawText.trim()) return;
+    try {
+        const parsed = JSON.parse(rawText);
+        const target = Array.isArray(parsed) ? parsed[0] : parsed;
+        applyPhraseToSequencer(normalizePhrase(target));
+    } catch (e) {
+        alert('JSONの解析に失敗しました。カッコ { } や [ ] が正しくコピーされているか確認してください。');
+        console.error(e);
+    }
+}
+
+
 Object.assign(window, {
     toggleAcc,
     togglePlay,
@@ -481,6 +502,7 @@ Object.assign(window, {
     changePhrase,
     changeTempo,
     playCurrentPreview,
+    loadFromJsonPrompt,
     up
 });
 

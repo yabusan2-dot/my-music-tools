@@ -1,5 +1,7 @@
 // phrases.ts
 import cleanJsonData from './phrases_clean.json';
+// ★ 別スレッドの古いフォーマットJSONもそのまま import して統合可能！
+import aiCompareData from './ai_compare.json';
 
 export interface ScorePattern {
     t1: number[];
@@ -20,6 +22,59 @@ export interface PhraseItem {
     scores: {
         4?: ScorePattern;
         3?: ScorePattern;
+    };
+}
+
+// タグから最適な楽器ペアを自動判定する関数
+function guessInstruments(tags: string[]): [string, string] {
+    const t = tags.join(' ');
+    if (/魔王|ダーク|不穏|恐怖|冷酷/.test(t)) return ['organ', 'synbass'];
+    if (/ボス戦|戦闘|激しい|緊迫|ハード|荒天/.test(t)) return ['strings', 'synbass'];
+    if (/パズル|コミカル|かわいい|知的/.test(t)) return ['musicbox', 'woodbass'];
+    if (/冬|夜|夜明け|穏やか|リラックス|哀しみ/.test(t)) return ['piano', 'woodbass'];
+    if (/のどか|春|街|町|日常|平穏|お店/.test(t)) return ['flute', 'guitar'];
+    if (/シューティング|スピード感/.test(t)) return ['brass', 'synbass'];
+    if (/勇者|王道|冒険|ファンタジー/.test(t)) return ['famicom', 'woodbass'];
+    return ['piano', 'woodbass'];
+}
+
+// 新旧どちらのフォーマットでも PhraseItem に正規化するアダプター
+export function normalizePhrase(raw: any): PhraseItem {
+    const tags: string[] = Array.isArray(raw.tags) ? [...raw.tags] : [];
+    const id: string = raw.id || 'unknown';
+
+    // IDにモデル名が含まれていれば比較用タグを自動付与（例: gpt-6.2-sol -> AI比較用）
+    if (id.includes('gpt') && !tags.includes('AI比較')) {
+        tags.push('AI比較');
+    }
+
+    const [defaultInst1, defaultInst2] = guessInstruments(tags);
+    // 旧フォーマットの "patterns" と新フォーマットの "scores" の両対応
+    const rawScores = raw.scores || raw.patterns || {};
+    const scores: { 4?: ScorePattern; 3?: ScorePattern } = {};
+
+    for (const meter of [4, 3] as const) {
+        const p = rawScores[meter] || rawScores[String(meter)];
+        if (p && Array.isArray(p.t1) && Array.isArray(p.t2)) {
+            scores[meter] = {
+                t1: p.t1.map((v: any) => (typeof v === 'number' && (v === -1 || v >= 50) ? v : 0)),
+                t2: p.t2.map((v: any) => (typeof v === 'number' && (v === -1 || v >= 50) ? v : 0)),
+                ...(p.a1 ? { a1: p.a1 } : {}),
+                ...(p.a2 ? { a2: p.a2 } : {})
+            };
+        }
+    }
+
+    return {
+        id,
+        title: raw.title || '無題',
+        bpm: typeof raw.bpm === 'number' ? raw.bpm : 120,
+        defaultMeter: raw.defaultMeter === 3 ? 3 : (scores[4] ? 4 : 3),
+        inst1: raw.inst1 || defaultInst1,
+        inst2: raw.inst2 || defaultInst2,
+        tags,
+        ...(raw.note ? { note: raw.note } : {}),
+        scores
     };
 }
 
@@ -142,8 +197,9 @@ const builtinPhrases: PhraseItem[] = [
     }
 ];
 
-// JSONデータと統合して全50曲以上のデータベースを構築
+// すべてのソースを normalizePhrase に通して統合！
 export const phraseDatabase: PhraseItem[] = [
     ...builtinPhrases,
-    ...(cleanJsonData as PhraseItem[])
+    ...(cleanJsonData as any[]).map(normalizePhrase),
+    ...(aiCompareData as any[]).map(normalizePhrase), // ← コメントアウトを外すだけで追加可能！
 ];
