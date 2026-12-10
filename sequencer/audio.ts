@@ -491,6 +491,60 @@ function loadFromJsonPrompt() {
     }
 }
 
+// ★ 新設：現在編集中のシーケンサー状態を PhraseItem 形式のJSONでクリップボードへコピー
+function exportPhraseJson() {
+    readAllDataFromUI();
+    const npm = (state.currentMeter === 4) ? 8 : 6;
+    const total = npm * state.currentPhrase;
+
+    const t1 = state.melody1.slice(0, total);
+    const t2 = state.melody2.slice(0, total);
+    const a1 = state.acc1.slice(0, total);
+    const a2 = state.acc2.slice(0, total);
+
+    // 半音（♭/♯）が1つでも使われている場合のみ a1, a2 をJSONに含める（データ軽量化）
+    const hasA1 = a1.some(v => v !== 0);
+    const hasA2 = a2.some(v => v !== 0);
+
+    const inst1Val = getStr('inst1');
+    const inst2Val = getStr('inst2');
+
+    const scoreObj: Record<string, any> = { t1, t2 };
+    if (hasA1) scoreObj.a1 = a1;
+    if (hasA2) scoreObj.a2 = a2;
+
+    // 元の曲メタデータを引き継ぎつつ、現在の編集値で更新
+    const base = state.currentSong;
+    const exportedItem = {
+        id: base?.id || `custom_${Date.now()}`,
+        title: base?.title || '新規フレーズ',
+        bpm: getNum('tempo'),
+        defaultMeter: state.currentMeter,
+        inst1: (inst1Val && inst1Val !== 'custom') ? inst1Val : (base?.inst1 || 'piano'),
+        inst2: (inst2Val && inst2Val !== 'custom') ? inst2Val : (base?.inst2 || 'woodbass'),
+        tags: base?.tags ? [...base.tags] : ['新規'],
+        scores: {
+            // 既存の別拍子データがあれば残しつつ、現在編集中の拍子を上書き
+            ...(base?.scores || {}),
+            [state.currentMeter]: scoreObj
+        }
+    };
+
+    const jsonStr = JSON.stringify(exportedItem, null, 2);
+
+    // クリップボードへコピーし、確認用に下部のコード欄（cText）にも表示
+    navigator.clipboard.writeText(jsonStr).then(() => {
+        const cTextEl = document.getElementById('cText');
+        if (cTextEl) cTextEl.textContent = jsonStr;
+        alert(`📋 「${exportedItem.title}」(${state.currentMeter}拍子 / ${total}ステップ) のJSONをクリップボードにコピーしました！`);
+    }).catch(err => {
+        console.error('コピー失敗:', err);
+        const cTextEl = document.getElementById('cText');
+        if (cTextEl) cTextEl.textContent = jsonStr;
+        alert('クリップボードへの自動コピーに失敗しました。画面下部のテキスト欄から手動コピーしてください。');
+    });
+}
+
 
 Object.assign(window, {
     toggleAcc,
@@ -503,6 +557,7 @@ Object.assign(window, {
     changeTempo,
     playCurrentPreview,
     loadFromJsonPrompt,
+    exportPhraseJson, // ← 追加！
     up
 });
 
