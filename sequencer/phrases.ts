@@ -197,9 +197,22 @@ const builtinPhrases: PhraseItem[] = [
     }
 ];
 
-// すべてのソースを normalizePhrase に通して統合！
-export const phraseDatabase: PhraseItem[] = [
+// すべてのソースを結合
+const rawCombined: PhraseItem[] = [
     ...builtinPhrases,
     ...(cleanJsonData as any[]).map(normalizePhrase),
-    ...(aiCompareData as any[]).map(normalizePhrase), // ← コメントアウトを外すだけで追加可能！
+    ...(aiCompareData as any[]).map(normalizePhrase),
 ];
+
+// ★ IDの重複を自動で防ぐ一意化処理
+const seenIds = new Set<string>();
+export const phraseDatabase: PhraseItem[] = rawCombined.map(item => {
+    let uid = item.id;
+    let counter = 2;
+    while (seenIds.has(uid)) {
+        uid = `${item.id}_${counter}`;
+        counter++;
+    }
+    seenIds.add(uid);
+    return uid === item.id ? item : { ...item, id: uid };
+});
