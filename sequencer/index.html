@@ -2,48 +2,8 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8"><title>JS 2声作曲メーカー (楽器エディット版)</title>
-    <style>
-        body { font-family: sans-serif; background: #1e1e24; color: #fff; padding: 15px; max-width: 740px; margin: 0 auto; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 12px; }
-        button { background: #00bcd4; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; color: #1e1e24; font-size: 0.8rem; }
-        button.preset { background: #444; color: #ccc; }
-        .row { margin-bottom: 8px; display: flex; flex-direction: column; }
-        input, select { width: 100%; padding: 5px; box-sizing: border-box; background: #333; color: #fff; border: 1px solid #555; }
-        pre { background: #111; padding: 10px; max-height: 100px; overflow: auto; color: #a9ffb4; font-size: 0.7rem; }
-        .track-section { background: #2a2a35; padding: 8px; border-radius: 6px; margin-bottom: 15px; border-top: 4px solid #00bcd4; }
-        .t2-border { border-top-color: #ff9800; }
-        .seq-title { font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; width: 100%; }
-        .seq-container { display: grid; gap: 4px; background: #1e1e24; padding: 5px; border-radius: 4px; }
-        
-        .note-box { display: flex; flex-direction: column; align-items: center; background: #2a2a35; padding: 5px 3px; border-radius: 4px; border: 1px solid #444; }
-        .note-box.active { border-color: #fff; background: #555; }
-        .note-num { font-size: 0.6rem; color: #aaa; margin-bottom: 2px; }
-        .acc-group { display: flex; flex-direction: row; width: 100%; gap: 2px; align-items: center; margin-top: 2px; }
-        .acc-btn { width: 20px; padding: 3px 0; font-size: 0.65rem; background: #444; color: #bbb; border-radius: 2px; text-align: center; cursor: pointer; border: none; }
-        .note-box select { flex: 1; min-width: 0; font-size: 0.65rem; padding: 2px 0; background: #111; text-align: center; border: none; }
-        .t1-sel { color: #00bcd4; } .t2-sel { color: #ff9800; }
-        .acc-btn.flat-on { background: #00bcd4 !important; color: #1e1e24 !important; font-weight: bold; }
-        .acc-btn.sharp-on { background: #ff9800 !important; color: #1e1e24 !important; font-weight: bold; }
-
-        .mode-container { display: flex; gap: 5px; margin-bottom: 8px; background: #2a2a35; padding: 4px; border-radius: 4px; }
-        .mode-btn { flex: 1; background: #3a3a4a; color: #aaa; padding: 6px; font-size: 0.78rem; border:none; border-radius:4px; cursor:pointer; }
-        .mode-btn.active { background: #ff9800; color: #1e1e24; font-weight:bold; }
-        .phrase-btn.active { background: #4caf50; color: #fff; }
-        .wave-ui-group { display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; }
-        .wave-preview-box { width: 50px; height: 26px; background: #111; border: 1px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
-        .wave-svg1 { stroke: #00bcd4; stroke-width: 2; fill: none; }
-        .wave-svg2 { stroke: #ff9800; stroke-width: 2; fill: none; }
-        .save-box { background: #2d2d38; padding: 8px; border-radius: 6px; margin-bottom: 12px; border: 1px solid #444; }
-        .save-input-group { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-        .save-btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-        .btn-save { background: #e91e63 !important; color: #fff !important; }
-        .btn-load { background: #f4b400 !important; color: #1e1e24 !important; }
-        .all-setting-group { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-        .all-setting-group input[type="range" ]{width:220px;}
-        .synth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; background: #222; padding: 8px; border-radius: 6px; }
-        .synth-panel { background: #2d2d38; padding: 6px; border-radius: 4px; font-size: 0.75rem; }
-        .synth-row { margin-top: 4px; display: flex; flex-direction: column; }
-    </style>
+    <style>body{color:#fff;background:#1e1e24;max-width:740px;margin:0 auto;padding:15px;font-family:sans-serif}.grid{grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px;display:grid}button{cursor:pointer;color:#1e1e24;background:#00bcd4;border:none;border-radius:4px;padding:8px;font-size:.8rem;font-weight:700}button.preset{color:#ccc;background:#444}.row{flex-direction:column;margin-bottom:8px;display:flex}input,select{box-sizing:border-box;color:#fff;background:#333;border:1px solid #555;width:100%;padding:5px}pre{color:#a9ffb4;background:#111;max-height:100px;padding:10px;font-size:.7rem;overflow:auto}.track-section{background:#2a2a35;border-top:4px solid #00bcd4;border-radius:6px;margin-bottom:15px;padding:8px}.t2-border{border-top-color:#ff9800}.seq-title{justify-content:space-between;align-items:center;width:100%;margin-bottom:5px;font-size:.85rem;font-weight:700;display:flex}.seq-container{background:#1e1e24;border-radius:4px;gap:4px;padding:5px;display:grid}.note-box{background:#2a2a35;border:1px solid #444;border-radius:4px;flex-direction:column;align-items:center;padding:5px 3px;display:flex}.note-box.active{background:#555;border-color:#fff}.note-num{color:#aaa;margin-bottom:2px;font-size:.6rem}.acc-group{flex-direction:row;align-items:center;gap:2px;width:100%;margin-top:2px;display:flex}.acc-btn{color:#bbb;text-align:center;cursor:pointer;background:#444;border:none;border-radius:2px;width:20px;padding:3px 0;font-size:.65rem}.note-box select{text-align:center;background:#111;border:none;flex:1;min-width:0;padding:2px 0;font-size:.65rem}.t1-sel{color:#00bcd4}.t2-sel{color:#ff9800}.acc-btn.flat-on{font-weight:700;color:#1e1e24!important;background:#00bcd4!important}.acc-btn.sharp-on{font-weight:700;color:#1e1e24!important;background:#ff9800!important}.mode-container{background:#2a2a35;border-radius:4px;gap:5px;margin-bottom:8px;padding:4px;display:flex}.mode-btn{color:#aaa;cursor:pointer;background:#3a3a4a;border:none;border-radius:4px;flex:1;padding:6px;font-size:.78rem}.mode-btn.active{color:#1e1e24;background:#ff9800;font-weight:700}.phrase-btn.active{color:#fff;background:#4caf50}.wave-ui-group{flex:1;justify-content:flex-end;align-items:center;gap:8px;display:flex}.wave-preview-box{background:#111;border:1px solid #555;border-radius:4px;justify-content:center;align-items:center;width:50px;height:26px;display:flex}.wave-svg1{stroke:#00bcd4;stroke-width:2px;fill:none}.wave-svg2{stroke:#ff9800;stroke-width:2px;fill:none}.save-box{background:#2d2d38;border:1px solid #444;border-radius:6px;margin-bottom:12px;padding:8px}.save-input-group{align-items:center;gap:6px;margin-bottom:6px;display:flex}.save-btn-group{grid-template-columns:1fr 1fr;gap:6px;display:grid}.btn-save{color:#fff!important;background:#e91e63!important}.btn-load{color:#1e1e24!important;background:#f4b400!important}.all-setting-group{align-items:center;gap:6px;margin-bottom:6px;display:flex}.all-setting-group input[type=range]{width:220px}.synth-grid{background:#222;border-radius:6px;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;padding:8px;display:grid}.synth-panel{background:#2d2d38;border-radius:4px;padding:6px;font-size:.75rem}.synth-row{flex-direction:column;margin-top:4px;display:flex}</style>
+  <script type="module" crossorigin src="./sequencer-DtuvUVfJ.js"></script>
 </head>
 <body>
     <h3>🎼 2声BGM作曲メーカー (楽器エディット版)</h3>
@@ -201,9 +161,9 @@
     <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;"><span>📋 ゲーム用BGMコード:</span><button style="background:#888; color:#fff; padding:2px 6px; font-size:0.7rem;" onclick="copyC()">コピー</button></div>
     <pre id="cText"></pre>
 
-<script type="module" src="config.ts"></script>
-<script type="module" src="audio.ts"></script>
-<script type="module" src="ui.ts"></script>
+
+
+
 
 </body>
 </html>
