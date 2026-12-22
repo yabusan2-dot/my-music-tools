@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>プロ仕様WAV書き出し・簡単リズムマシン</title>
+    <title>WAV書き出し・簡単リズムマシン</title>
     <script src="Tone.js"></script>
     <style>
         body { font-family: sans-serif; background: #1e1e24; color: #fff; text-align: center; padding: 20px; }
@@ -12,32 +12,37 @@
         .preset-btn { background: #4b6584; font-size: 13px; padding: 6px 12px; }
         .preset-btn:hover { background: #718093; }
 
-        .data-panel { background: #22a6b3; padding: 10px; border-radius: 6px; margin-bottom: 20px; display: inline-block; }
+        .data-panel { background: #22a6b3; padding: 10px; border-radius: 6px; margin-bottom: 20px; display: inline-block;}
         .data-btn { background: #0097e6; font-size: 13px; padding: 6px 12px; }
         .data-btn:hover { background: #00a8ff; }
 
         .fx-panel { display: block; margin-top: 10px; font-size: 14px; border-top: 1px solid #444; padding-top: 10px; }
         .vol-slider { width: 80px; vertical-align: middle; cursor: pointer; margin-right: 5px; }
         
-        .track-control { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 180px; margin-right: 25px; }
-        #tracks-container { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom: 20px; }
+        .track-control { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 120px; margin-right: 20px;}
+        #tracks-container { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom:}
 
         .row { display: flex; justify-content: center; margin: 10px 0; align-items: center; gap: 10px; }
         .step-container { display: flex; }
         
         /* 16マスの基本デザイン */
-        .step { width: 25px; height: 35px; margin: 2px; background: #3a3a4a; border-radius: 4px; cursor: pointer; transition: background 0.1s; }
-        .step.active { background: #ff4757; }
+        .step { width: 12px; height: 30px; margin: 2px; background: #3a3a4a; border-radius: 4px; cursor: pointer; transition: background 0.1s; }
+        .step.active-strong { background: #ff4757; }
+        .step.active-weak   { background: #ffaaa6; } /* 弱：薄いピンク/オレンジ */
         .step.current { box-shadow: 0 0 8px #ff4757; border: 2px solid #fff; }
         
-        /* 4マスごとの区切り色 */
-        .step:nth-child(4n+1) { background: #4a4a5a; }
-        .step:nth-child(4n+1).active { background: #ff4757; }
-
+        /* 💡 通常モード：4マスごとの区切り色（1, 5, 9, 13マス目...） */
+        .step-container.mode-even .step:nth-child(4n+1) { background: #4a4a5a; }
+        .step-container.mode-even .step:nth-child(4n+1).active-strong { background: #ff4757; }
+        .step-container.mode-even .step:nth-child(4n+1).active-weak { background: #ff7f8b; }
+        /* 💡 3連符モード：3マスごとの区切り色（1, 4, 7, 10マス目...） */
+        .step-container.mode-triple .step:nth-child(3n+1) { background: #4a4a5a; }
+        .step-container.mode-triple .step:nth-child(3n+1).active-strong { background: #ff4757; }
+        .step-container.mode-triple .step:nth-child(3n+1).active-weak { background: #ff7f8b; }
         /* 【追加】3拍子選択時に、使わない最後の4マスを灰色にロックするスタイル */
         .step.disabled { background: #222 !important; border: 1px solid #333; opacity: 0.3; cursor: not-allowed; pointer-events: none; }
 
-        .drop-zone { width: 170px; height: 50px; border: 2px dashed #666; border-radius: 6px; 
+        .drop-zone { width: 120px; height: 40px; border: 2px dashed #666; border-radius: 6px; 
                      display: flex; align-items: center; justify-content: center; font-size: 11px; 
                      background: #252530; cursor: pointer; transition: 0.2s; text-align: center; padding: 0 5px;
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
@@ -56,30 +61,32 @@
 </head>
 <body>
 
-    <h1>WAV自動保存＆詳細ミキサー対応リズムマシン</h1>
+    <h1>リズムマシン</h1>
     
     <div class="control-panel">
         <button id="playBtn">再生 / 停止</button>
-        <button id="recBtn">💾 高音質WAVを書き出し・保存</button>
-        テンポ(BPM): <input type="number" id="bpmInput" value="120" min="60" max="200" style="width: 50px;">
-        
-        <!-- 【追加】拍子（タイムシグネチャー）の切り替えメニュー -->
-        拍子:
-        <select id="timeSigSelect" onchange="changeTimeSignature()">
-            <option value="4">4拍子 (16マス全使用)</option>
-            <option value="3">3拍子 (13〜16マスをロック)</option>
+        <button id="recBtn">WAV保存</button>
+  
+        作成小節:
+        <select id="inputSelect" onchange="changeTimeSignature()">
+            <option value="1">1小節</option>
+            <option value="2">2小節</option>
+            <option value="3">3小節</option>
+            <option value="4">4小節</option>
         </select>
-
-        書き出し長さ:
-        <select id="loopSelect">
-            <option value="1">1フレーズ</option>
-            <option value="2">2フレーズ</option>
-            <option value="4">4フレーズ</option>
-            <option value="8">8フレーズ</option>
+        
+        拍子:
+        <select id="timeSigSelect" onchange="changeTimeSignature(1)">
+            <option value="4">4拍子 (1小節16マス)</option>
+            <option value="3">3拍子 (1小節12マス)</option>
+            <option value="4-tri">4拍子(3連) (1小節12マス)</option>
+            <option value="3-tri">3拍子(3連) (1小節9マス)</option>  
         </select>
 
         <div class="fx-panel">
-            ✨ 音色の変化・効果: 
+            
+            テンポ(BPM): <input type="number" id="bpmInput" value="120" min="40" max="200" style="width: 50px;">
+            音色効果: 
             <select id="fxSelect">
                 <option value="none">効果なし（クリア）</option>
                 <option value="dist">歪み（激しいボス戦風）</option>
@@ -91,15 +98,6 @@
 
     <br>
 
-    <div class="preset-panel">
-        <strong>🥁 定番パターン自動入力：</strong>
-        <button class="preset-btn" onclick="applyPreset('fourFloor')">王道4つ打ち</button>
-        <button class="preset-btn" onclick="applyPreset('eightBeat')">万能8ビート</button>
-        <button class="preset-btn" onclick="applyPreset('sixteenBeat')">細かめ16ビート</button>
-        <button class="preset-btn" style="background:#a55eed;" onclick="applyPreset('clear')">全消去</button>
-        <button class="preset-btn" style="background:#20bf6b;" onclick="addNewTrackPrompt()">＋ 新しいトラックを追加</button>
-    </div>
-
     <div class="data-panel">
         <strong>💾 パターンの保存と呼び出し：</strong>
         <button class="data-btn" onclick="savePatternData()">名前を付けてファイルに保存</button>
@@ -107,412 +105,49 @@
         <input type="file" id="loadDataInput" class="hidden-file-input" accept=".json" onchange="loadPatternData(event)">
     </div>
 
+    <div class="preset-patern">
+        <button class="preset-btn" style="background:#20bf6b;" onclick="addNewTrackPrompt()">＋ トラック追加</button>
+        <strong>パターン自動入力：</strong>
+        <select id="loopSelect1" onchange="applyPreset(value,1)">
+            <option value="clear">1小節目消去</option>
+            <option value="fourFloor">王道4つ打ち</option>
+            <option value="fourOpenhat">アレンジ4ビート</option>
+            <option value="swing">スイング</option>
+            <option value="eightBeat">万能8ビート</option>
+            <option value="eightOpenhat">アレンジ8ビート</option>
+            <option value="sixteenBeat">細かめ16ビート</option>
+        </select>
+        <select id="loopSelect2" style="visibility:hidden;" onchange="applyPreset(value,2)">
+            <option value="clear">2小節目消去</option>
+            <option value="fourFloor">王道4つ打ち</option>
+            <option value="fourOpenhat">アレンジ4ビート</option>
+            <option value="swing">スイング</option>
+            <option value="eightBeat">万能8ビート</option>
+            <option value="eightOpenhat">アレンジ8ビート</option>
+            <option value="sixteenBeat">細かめ16ビート</option>
+        </select>
+        <select id="loopSelect3" style="visibility:hidden;" onchange="applyPreset(value,3)">
+            <option value="clear">3小節目消去</option>
+            <option value="fourFloor">王道4つ打ち</option>
+            <option value="fourOpenhat">アレンジ4ビート</option>
+            <option value="swing">スイング</option>
+            <option value="eightBeat">万能8ビート</option>
+            <option value="eightOpenhat">アレンジ8ビート</option>
+            <option value="sixteenBeat">細かめ16ビート</option>
+        </select>
+        <select id="loopSelect4" style="visibility:hidden;" onchange="applyPreset(value,4)">
+            <option value="clear">4小節目消去</option>
+            <option value="fourFloor">王道4つ打ち</option>
+            <option value="fourOpenhat">アレンジ4ビート</option>
+            <option value="swing">スイング</option>
+            <option value="eightBeat">万能8ビート</option>
+            <option value="eightOpenhat">アレンジ8ビート</option>
+            <option value="sixteenBeat">細かめ16ビート</option>
+        </select>
+    </div>
+
     <div id="tracks-container"></div>
-<script>
-let maxSteps = 16; 
-let isPlaying = false;
-let currentStep = 0;
-
-let trackIds = ['kick', 'snare', 'hat']; 
-const trackLabels = { kick: '🥁 Kick', snare: '💥 Snare', hat: '✨ Hat' };
-
-const buffers = new Map();
-const trackVolumes = new Map();
-
-let mixBus = null;
-let recorder = null;
-let distortion = null;
-let reverb = null;
-
-function initAudio() {
-    if (!mixBus) {
-        mixBus = new Tone.Volume(0);
-        recorder = new Tone.Recorder();
-        
-        distortion = new Tone.Distortion(0.5); distortion.wet.value = 0;
-        reverb = new Tone.Reverb(2.5); reverb.wet.value = 0;
-
-        trackIds.forEach(id => { initTrackVolume(id); });
-        mixBus.connect(recorder);
-        mixBus.chain(distortion, reverb, Tone.Destination);
-    }
-}
-
-function sliderValueToDb(value) {
-    const val = parseFloat(value);
-    if (val === 0) return -Infinity;
-    return (val - 50) * (val < 50 ? 0.8 : 0.24);
-}
-
-function initTrackVolume(id) {
-    if (trackVolumes.has(id)) return;
-    const slider = document.getElementById(`vol-${id}`);
-    const initialSliderVal = slider ? slider.value : 50;
-    if (mixBus) {
-        const volNode = new Tone.Volume(sliderValueToDb(initialSliderVal)).connect(mixBus);
-        trackVolumes.set(id, volNode);
-    }
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-    const promises = trackIds.map(id => {
-        return new Promise((resolve) => {
-            createTrackDOM(id, trackLabels[id]);
-            resolve();
-        });
-    });
-    
-    Promise.all(promises).then(() => {
-        loadDefaultWav('kick', 'kick.wav');
-        loadDefaultWav('snare', 'snare.wav');
-        loadDefaultWav('hat', 'hat.wav');
-    });
-});
-
-function loadDefaultWav(type, fileName) {
-    const zone = document.getElementById(`drop-${type}`);
-    if (!zone) return; 
-    
-    zone.textContent = "自動読み込み中...";
-    fetch(fileName)
-        .then(response => { if (!response.ok) throw new Error(); return response.arrayBuffer(); })
-        .then(arrayBuffer => Tone.getContext().decodeAudioData(arrayBuffer))
-        .then(buffer => { 
-            buffers.set(type, buffer);
-            zone.textContent = fileName + " (既定)"; 
-            zone.classList.add('loaded'); 
-        })
-        .catch(err => { zone.innerHTML = `${trackLabels[type]}<br>を選択`; });
-}
-
-function changeTimeSignature() {
-    const ts = document.getElementById('timeSigSelect').value;
-    if (ts === '3') {
-        maxSteps = 12;
-        document.querySelectorAll('.step').forEach(step => {
-            const idx = parseInt(step.dataset.index);
-            if (idx >= 12) {
-                step.classList.remove('active');
-                step.classList.add('disabled');
-            }
-        });
-    } else {
-        maxSteps = 16;
-        document.querySelectorAll('.step').forEach(step => {
-            step.classList.remove('disabled');
-        });
-    }
-    applyPreset('fourFloor');
-    currentStep = 0;
-}
-
-function addNewTrackPrompt() {
-    const name = prompt("追加したい音源や楽器の名前を入力してください:", "Percussion");
-    if (name === null || name.trim() === "") return;
-    const id = "track_" + Date.now();
-    trackIds.push(id);
-    trackLabels[id] = "🎵 " + name;
-    
-    createTrackDOM(id, trackLabels[id]);
-    if (mixBus) { initTrackVolume(id); }
-}
-
-function createTrackDOM(id, labelText) {
-    const container = document.getElementById('tracks-container');
-    const row = document.createElement('div');
-    row.classList.add('row');
-    row.id = `${id}-row`;
-    
-    row.innerHTML = `
-        <div class="track-control">
-            <div class="drop-zone" id="drop-${id}">${labelText}<br>を選択</div>
-            <div>🔊 <input type="range" class="vol-slider" id="vol-${id}" min="0" max="100" value="50"></div>
-        </div>
-        <input type="file" id="file-${id}" class="hidden-file-input" accept="audio/*">
-        <div class="step-container"></div>
-    `;
-    container.appendChild(row);
-    
-    const stepContainer = row.querySelector('.step-container');
-    for (let i = 0; i < 16; i++) {
-        const btn = document.createElement('div');
-        btn.classList.add('step');
-        btn.dataset.type = id;
-        btn.dataset.index = i;
-        btn.addEventListener('click', () => btn.classList.toggle('active'));
-        stepContainer.appendChild(btn);
-    }
-    
-    if (maxSteps === 12) {
-        stepContainer.querySelectorAll('.step').forEach(step => {
-            if (parseInt(step.dataset.index) >= 12) step.classList.add('disabled');
-        });
-    }
-
-    row.querySelector('.vol-slider').addEventListener('input', (e) => {
-        initAudio();
-        if (trackVolumes.has(id)) { 
-            trackVolumes.get(id).volume.value = sliderValueToDb(e.target.value); 
-        }
-    });
-    setupTrack(id);
-}
-
-function applyPreset(patternName) {
-    document.querySelectorAll('.step').forEach(el => {
-        if (!el.classList.contains('disabled')) el.classList.remove('active');
-    });
-    if (patternName === 'clear') return;
-    const kickSteps = document.querySelectorAll('.step[data-type="kick"]');
-    const snareSteps = document.querySelectorAll('.step[data-type="snare"]');
-    const hatSteps = document.querySelectorAll('.step[data-type="hat"]');
-    if (kickSteps.length === 0 || snareSteps.length === 0 || hatSteps.length === 0) return;
-
-    for (let i = 0; i < 16; i++) {
-        if (i >= maxSteps) continue;
-
-        if (maxSteps === 12) {
-            if (patternName === 'fourFloor') {
-                if (i === 0) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 8) snareSteps[i].classList.add('active');
-                if (i === 0 || i === 2 || i === 4 || i === 6 || i === 8 || i === 10) hatSteps[i].classList.add('active');
-            } 
-            else if (patternName === 'eightBeat') {
-                if (i === 0 || i === 2 || i === 10) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 8) snareSteps[i].classList.add('active');
-                if (i === 0 || i === 2 || i === 4 || i === 6 || i === 8 || i === 10) hatSteps[i].classList.add('active');
-            } 
-            else if (patternName === 'sixteenBeat') {
-                if (i === 0 || i === 6) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 8) snareSteps[i].classList.add('active');
-                hatSteps[i].classList.add('active');
-            }
-        } else {
-            if (patternName === 'fourFloor') {
-                if (i % 4 === 0) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 12) snareSteps[i].classList.add('active');
-                if (i % 2 === 0) hatSteps[i].classList.add('active');
-            } 
-            else if (patternName === 'eightBeat') {
-                if (i === 0 || i === 2 || i === 8 || i === 10) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 12) snareSteps[i].classList.add('active');
-                if (i % 2 === 0) hatSteps[i].classList.add('active');
-            } 
-            else if (patternName === 'sixteenBeat') {
-                if (i === 0 || i === 8) kickSteps[i].classList.add('active');
-                if (i === 4 || i === 12) snareSteps[i].classList.add('active');
-                hatSteps[i].classList.add('active');
-            }
-        }
-    }
-}
-
-// 【変更】保存ボタンを押した時のデフォルト名に、3beat / 4beat を自動で差し込む指示
-function savePatternData() {
-    const beatSuffix = (maxSteps === 12) ? "3beat" : "4beat";
-    let fileName = prompt("保存するパターンデータ(.json)の名前を入力してください:", `rhythm-data1_${beatSuffix}`);
-    if (fileName === null) return;
-    if (fileName.trim() === "") fileName = `my-rhythm-pattern_${beatSuffix}`;
-    
-    const patternData = {
-        bpm: document.getElementById('bpmInput').value,
-        timeSig: document.getElementById('timeSigSelect').value,
-        fx: document.getElementById('fxSelect').value,
-        trackIds: trackIds, trackLabels: trackLabels, volumes: {}, steps: {}
-    };
-    trackIds.forEach(id => {
-        patternData.volumes[id] = document.getElementById(`vol-${id}`).value;
-        patternData.steps[id] = [];
-        document.querySelectorAll(`.step[data-type="${id}"]`).forEach(step => {
-            patternData.steps[id].push(step.classList.contains('active'));
-        });
-    });
-    const jsonString = JSON.stringify(patternData, null, 2);
-    const blob = new Blob([jsonString], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.download = `${fileName}.json`; anchor.href = url; anchor.click();
-}
-function loadPatternData(event) {
-    const file = event.target.files.item(0);
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        try {
-            const patternData = JSON.parse(e.target.result);
-            if (patternData.trackIds) {
-                document.getElementById('tracks-container').innerHTML = "";
-                trackIds = patternData.trackIds;
-                Object.assign(trackLabels, patternData.trackLabels);
-                trackIds.forEach(id => { createTrackDOM(id, trackLabels[id]); });
-            }
-            initAudio();
-            if (patternData.timeSig) {
-                document.getElementById('timeSigSelect').value = patternData.timeSig;
-                changeTimeSignature();
-            }
-            if (patternData.bpm) { document.getElementById('bpmInput').value = patternData.bpm; Tone.Transport.bpm.value = patternData.bpm; }
-            if (patternData.fx) { document.getElementById('fxSelect').value = patternData.fx; applyFxChange(patternData.fx); }
-            trackIds.forEach(id => {
-                if (patternData.volumes && patternData.volumes[id]) {
-                    document.getElementById(`vol-${id}`).value = patternData.volumes[id];
-                    if(trackVolumes.has(id)) trackVolumes.get(id).volume.value = sliderValueToDb(patternData.volumes[id]);
-                }
-                if (patternData.steps && patternData.steps[id]) {
-                    const steps = document.querySelectorAll(`.step[data-type="${id}"]`);
-                    steps.forEach((step, index) => {
-                        if (patternData.steps[id][index]) step.classList.add('active');
-                        else step.classList.remove('active');
-                    });
-                }
-            });
-            alert('ミキサー設定を読み込みました！');
-        } catch (err) { alert('ファイルの読み込みに失敗しました。'); }
-    };
-    reader.readAsText(file);
-    event.target.value = "";
-}
-
-function setupTrack(type) {
-    const zone = document.getElementById(`drop-${type}`);
-    const fileInput = document.getElementById(`file-${type}`);
-    zone.addEventListener('click', () => { fileInput.click(); });
-    fileInput.addEventListener('change', (e) => { if (e.target.files && e.target.files.length > 0) { loadAudioFile(e.target.files.item(0), zone, type); } });
-    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('hover'); });
-    zone.addEventListener('dragleave', () => zone.classList.remove('hover'));
-    zone.addEventListener('drop', (e) => {
-        e.preventDefault(); zone.classList.remove('hover');
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) { loadAudioFile(e.dataTransfer.files.item(0), zone, type); }
-    });
-}
-
-function loadAudioFile(file, zone, type) {
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-        try {
-            const buffer = await Tone.getContext().decodeAudioData(event.target.result);
-            buffers.set(type, buffer); 
-            zone.textContent = file.name; 
-            zone.classList.add('loaded');
-        } catch (err) { alert('音声ファイルの読み込みに失敗しました。'); }
-    };
-    reader.readAsArrayBuffer(file);
-}
-
-Tone.Transport.scheduleRepeat((time) => {
-    document.querySelectorAll('.step').forEach(el => el.classList.remove('current'));
-    trackIds.forEach(type => {
-        const steps = document.querySelectorAll(`.step[data-type="${type}"]`);
-        if (steps[currentStep]) steps[currentStep].classList.add('current');
-        if (steps[currentStep] && steps[currentStep].classList.contains('active') && buffers.has(type)) {
-            initAudio();
-            const player = new Tone.Player(buffers.get(type)).connect(trackVolumes.get(type));
-            if (document.getElementById('fxSelect').value === 'crush') { player.playbackRate = 0.5; }
-            player.start(time);
-        }
-    });
-    currentStep = (currentStep + 1) % maxSteps;
-}, "16n");
-
-document.getElementById('playBtn').addEventListener('click', async () => {
-    await Tone.start(); initAudio();
-    if (isPlaying) { Tone.Transport.stop(); isPlaying = false; } 
-    else { Tone.Transport.start(); isPlaying = true; }
-});
-
-document.getElementById('bpmInput').addEventListener('input', (e) => { Tone.Transport.bpm.value = e.target.value; });
-document.getElementById('fxSelect').addEventListener('change', (e) => { initAudio(); applyFxChange(e.target.value); });
-function applyFxChange(fxType) {
-    if(!distortion || !reverb) return; distortion.wet.value = 0; reverb.wet.value = 0;
-    if (fxType === 'dist') distortion.wet.value = 1; else if (fxType === 'reverb') reverb.wet.value = 1;
-}
-
-// 【変更】WAV書き出し時、ファイル名に 3beat / 4beat と末尾のx1、x2が綺麗に並ぶよう拡張
-document.getElementById('recBtn').addEventListener('click', async () => {
-    const bpm = parseFloat(document.getElementById('bpmInput').value);
-    const fxType = document.getElementById('fxSelect').value;
-    const loopCount = parseInt(document.getElementById('loopSelect').value);
-    
-    const beatsPerLoop = (maxSteps === 12) ? 3 : 4;
-    const beatSuffix = (maxSteps === 12) ? "3beat" : "4beat";
-    
-    const oneLoopDuration = (60 / bpm) * beatsPerLoop; 
-    const totalDuration = oneLoopDuration * loopCount; 
-    
-    const recBtn = document.getElementById('recBtn');
-    recBtn.textContent = `⚙ ${loopCount}フレーズ分を計算・書き出し中...`;
-    recBtn.classList.add('recording');
-
-    Tone.Offline(async (context) => {
-        const offlineMixBus = new Tone.Volume(0);
-        const offlineDist = new Tone.Distortion(0.5); offlineDist.wet.value = (fxType === 'dist' ? 1 : 0);
-        const offlineReverb = new Tone.Reverb(2.5); offlineReverb.wet.value = (fxType === 'reverb' ? 1 : 0);
-        
-        offlineMixBus.chain(offlineDist, offlineReverb, context.destination);
-        await offlineReverb.ready;
-
-        const offlineTrackVols = {};
-        trackIds.forEach(id => {
-            const sliderVal = document.getElementById(`vol-${id}`).value;
-            offlineTrackVols[id] = new Tone.Volume(sliderValueToDb(sliderVal)).connect(offlineMixBus);
-        });
-
-        const stepTime = (60 / bpm) / 4;
-
-        for (let l = 0; l < loopCount; l++) {
-            const loopOffset = l * oneLoopDuration;
-
-            trackIds.forEach(type => {
-                const steps = document.querySelectorAll(`.step[data-type="${type}"]`);
-                steps.forEach((step, index) => {
-                    if (index < maxSteps && step.classList.contains('active') && buffers.has(type)) {
-                        const player = new Tone.Player(buffers.get(type)).connect(offlineTrackVols[type]);
-                        if (fxType === 'crush') { player.playbackRate = 0.5; }
-                        player.start(loopOffset + (index * stepTime));
-                    }
-                });
-            });
-        }
-    }, totalDuration).then(async (buffer) => {
-        const wavBlob = bufferToWav(buffer.get());
-        
-        // 【重要】ポップアップを開いた時点で、最初から「rhythm-loop_3beat-x2」のような名前が入力されています
-        let wavName = prompt("書き出すWAVファイルの名前を入力してください:", `rhythm-loop_${beatSuffix}-x${loopCount}`);
-        if (wavName !== null) {
-            if (wavName.trim() === "") wavName = `game-rhythm-loop_${beatSuffix}`;
-            const url = URL.createObjectURL(wavBlob);
-            const anchor = document.createElement("a");
-            anchor.download = `${wavName}.wav`; anchor.href = url; anchor.click();
-        }
-        recBtn.textContent = "💾 高音質WAVを書き出し・保存";
-        recBtn.classList.remove('recording');
-    });
-});
-
-function bufferToWav(audioBuffer) {
-    const numOfChan = audioBuffer.numberOfChannels; const sampleRate = audioBuffer.sampleRate;
-    const format = 1; const bitDepth = 16;
-    let result;
-    if (numOfChan === 2) { result = interleave(audioBuffer.getChannelData(0), audioBuffer.getChannelData(1)); } 
-    else { result = audioBuffer.getChannelData(0); }
-    const buffer = new ArrayBuffer(44 + result.length * 2); const view = new DataView(buffer);
-    writeString(view, 0, 'RIFF'); view.setUint32(4, 36 + result.length * 2, true); writeString(view, 8, 'WAVE'); writeString(view, 12, 'fmt ');
-    view.setUint32(16, 16, true); view.setUint16(20, format, true); view.setUint16(22, numOfChan, true); view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * numOfChan * (bitDepth / 8), true); view.setUint16(32, numOfChan * (bitDepth / 8), true); view.setUint16(34, bitDepth, true);
-    writeString(view, 36, 'data'); view.setUint32(40, result.length * 2, true);
-    let lng = result.length; let index = 44;
-    for (let i = 0; i < lng; i++) {
-        let s = Math.max(-1, Math.min(1, result[i])); view.setInt16(index, s < 0 ? s * 0x8000 : s * 0x7FFF, true); index += 2;
-    }
-    return new Blob([view], { type: 'audio/wav' });
-}
-function interleave(inputL, inputR) {
-    const length = inputL.length + inputR.length; const result = new Float32Array(length);
-    let index = 0; let inputIndex = 0;
-    while (index < length) { result[index++] = inputL[inputIndex]; result[index++] = inputR[inputIndex]; inputIndex++; }
-    return result;
-}
-function writeString(view, offset, string) { for (let i = 0; i < string.length; i++) { view.setUint8(offset + i, string.charCodeAt(i)); } }
-</script>
+  <script src="main.js"></script>
+  <script src="setpattern.js"></script>
 </body>
 </html>
