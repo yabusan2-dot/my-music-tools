@@ -1107,7 +1107,7 @@
   },
   {
     "id": "gpt-6-luna_battle",
-    "title": "月蝕のボス戦",
+    "title": "月陰の戦",
     "bpm": 156,
     "tags": [
       "戦闘",
@@ -7003,7 +7003,7 @@
   },
   {
     "id": "v3b_gpt-4o-mini_battle",
-    "title": "Boss Battle Theme",
+    "title": "Serious Battle",
     "bpm": 160,
     "defaultMeter": 4,
     "inst1": "strings",
@@ -8309,7 +8309,7 @@
   },
   {
     "id": "v3b_gpt-6-luna_battle",
-    "title": "月蝕のボスラッシュ",
+    "title": "月蝕の恐れ",
     "bpm": 168,
     "defaultMeter": 4,
     "inst1": "strings",
