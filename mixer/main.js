@@ -97,6 +97,9 @@ function resetMixStatus() {
   document.getElementById('playBtn').disabled = true;
   document.getElementById('downloadBtn').disabled = true;
 
+  document.getElementById('volA').disabled = false;
+  document.getElementById('volB').disabled = false;
+
   if (previewPlayer) {
     previewPlayer.stop();
     previewPlayer.dispose();
